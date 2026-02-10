@@ -14,6 +14,8 @@ class HiveHelper {
   late Box _userBox;
   late Box _cacheBox;
 
+  bool _isInitialized = false;
+
   Future<void> init() async {
     try {
       await Hive.initFlutter();
@@ -21,10 +23,26 @@ class HiveHelper {
       _draftsBox = await Hive.openBox(AppConstants.hiveDraftsBoxName);
       _userBox = await Hive.openBox(AppConstants.hiveUserBoxName);
       _cacheBox = await Hive.openBox(AppConstants.hiveCacheBoxName);
+      _isInitialized = true;
       AppLogger.info('Hive initialized successfully');
     } catch (e) {
       AppLogger.error('Failed to initialize Hive', error: e);
+      _isInitialized = false;
       throw CacheException(message: '本地存储初始化失败');
+    }
+  }
+
+  // AppBox methods
+  Future<void> setAppValue(String key, dynamic value) async {
+    if (!_isInitialized) {
+      AppLogger.error('Hive not initialized when setting app value: $key');
+      return;
+    }
+    try {
+      _appBox.put(key, value);
+    } catch (e) {
+      AppLogger.error('Failed to set app value: $key', error: e);
+      throw CacheException(message: '保存数据失败');
     }
   }
 
@@ -37,16 +55,6 @@ class HiveHelper {
     } catch (e) {
       AppLogger.error('Failed to clear Hive', error: e);
       throw CacheException(message: '清除缓存失败');
-    }
-  }
-
-  // AppBox methods
-  Future<void> setAppValue(String key, dynamic value) async {
-    try {
-      await _appBox.put(key, value);
-    } catch (e) {
-      AppLogger.error('Failed to set app value: $key', error: e);
-      throw CacheException(message: '保存数据失败');
     }
   }
 

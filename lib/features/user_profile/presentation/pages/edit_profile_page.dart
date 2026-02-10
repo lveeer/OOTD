@@ -124,6 +124,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
             _showErrorSnackBar(state.message);
           } else if (state is EditProfileSuccess) {
             _showSuccessSnackBar('资料更新成功');
+            // 返回更新后的用户数据
+            Future.delayed(const Duration(milliseconds: 500), () {
+              if (mounted) {
+                Navigator.pop(context, state.user);
+              }
+            });
           }
         },
         child: BlocBuilder<EditProfileBloc, EditProfileState>(

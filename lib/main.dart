@@ -3,8 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'core/constants/app_constants.dart';
 import 'core/di/injection_container.dart' as di;
-import 'core/network/dio_client.dart';
+import 'core/storage/hive_helper.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_bloc.dart';
 import 'features/auth/presentation/blocs/auth_bloc.dart';
 import 'features/auth/presentation/pages/login_page.dart';
 import 'features/feed/presentation/blocs/feed_bloc.dart';
@@ -15,20 +16,12 @@ import 'features/message/presentation/blocs/message_bloc.dart';
 import 'features/message/presentation/pages/message_page.dart';
 import 'features/post_editor/presentation/blocs/post_editor_bloc.dart';
 import 'features/post_editor/presentation/pages/post_editor_page.dart';
-import 'features/post_detail/data/datasources/post_remote_data_source.dart';
-import 'features/post_detail/data/repositories/post_detail_repository_impl.dart';
-import 'features/post_detail/domain/repositories/post_detail_repository.dart';
-import 'features/post_detail/domain/usecases/get_post_detail.dart';
-import 'features/post_detail/domain/usecases/like_post.dart';
-import 'features/post_detail/domain/usecases/unlike_post.dart';
-import 'features/post_detail/domain/usecases/collect_post.dart';
-import 'features/post_detail/domain/usecases/uncollect_post.dart';
-import 'features/post_detail/domain/usecases/follow_user.dart';
-import 'features/post_detail/domain/usecases/unfollow_user.dart';
+import 'features/user_profile/presentation/blocs/settings_bloc.dart';
 import 'features/user_profile/presentation/pages/my_profile_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await HiveHelper.instance.init();
   await di.configureDependencies();
 
   runApp(const OOTDApp());
@@ -68,14 +61,24 @@ class OOTDApp extends StatelessWidget {
             markNotificationAsRead: di.getIt(),
           ),
         ),
+        BlocProvider(
+          create: (context) => ThemeBloc()..add(const ThemeLoaded()),
+        ),
+        BlocProvider(
+          create: (context) => SettingsBloc()..add(const SettingsLoaded()),
+        ),
       ],
-      child: MaterialApp(
-        title: AppConstants.appName,
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        darkTheme: AppTheme.darkTheme,
-        themeMode: ThemeMode.system,
-        home: const AuthWrapper(),
+      child: BlocBuilder<ThemeBloc, ThemeState>(
+        builder: (context, themeState) {
+          return MaterialApp(
+            title: AppConstants.appName,
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: themeState.themeMode,
+            home: const AuthWrapper(),
+          );
+        },
       ),
     );
   }

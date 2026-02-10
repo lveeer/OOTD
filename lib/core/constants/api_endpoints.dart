@@ -11,17 +11,22 @@ class ApiEndpoints {
   static String verifySmsCode = '$basePath/auth/sms/verify';
   static String register = '$basePath/auth/register';
   static String login = '$basePath/auth/login';
+  static String loginWithPassword = '$basePath/auth/login-password';
   static String refreshToken = '$basePath/auth/refresh';
   static String logout = '$basePath/auth/logout';
 
   // 用户相关
   static String user(int id) => '$basePath/users/$id';
   static String updateUser(int id) => '$basePath/users/$id';
+  static String uploadAvatar(int id) => '$basePath/users/$id/avatar';
+  static String changePassword(int id) => '$basePath/users/$id/password';
+  static String changePhone(int id) => '$basePath/users/$id/phone';
   static String followUser(int id) => '$basePath/users/$id/follow';
   static String unfollowUser(int id) => '$basePath/users/$id/follow';
   static String getFollowers(int id) => '$basePath/users/$id/followers';
   static String getFollowing(int id) => '$basePath/users/$id/following';
   static String getUserPosts(int id) => '$basePath/users/$id/posts';
+  static String searchUsers = '$basePath/users/search';
 
   // 帖子相关
   static String posts = '$basePath/posts';
@@ -37,6 +42,9 @@ class ApiEndpoints {
   static String addPostTag(int id) => '$basePath/posts/$id/tags';
   static String removePostTag(int id, int tagId) =>
       '$basePath/posts/$id/tags/$tagId';
+  static String addPostTopics(int id) => '$basePath/posts/$id/topics';
+  static String removePostTopic(int id, int topicId) =>
+      '$basePath/posts/$id/topics/$topicId';
   static String searchPosts = '$basePath/posts/search';
 
   // 评论相关
@@ -98,6 +106,61 @@ class ApiEndpoints {
       '$basePath/analytics/category-distribution';
   static String postStats = '$basePath/analytics/post-stats';
   static String userStats = '$basePath/analytics/user-stats';
+
+  // 聊天相关
+  static String conversations = '$basePath/conversations';
+  static String conversation(String id) => '$basePath/conversations/$id';
+  static String conversationMessages(String id) =>
+      '$basePath/conversations/$id/messages';
+  static String pinConversation(String id) => '$basePath/conversations/$id/pin';
+  static String markConversationRead(String id) =>
+      '$basePath/conversations/$id/read';
+  static String message(int id) => '$basePath/messages/$id';
+
+  // 通知相关
+  static String notifications = '$basePath/notifications';
+  static String markNotificationRead(int id) =>
+      '$basePath/notifications/$id/read';
+  static String markAllNotificationsRead = '$basePath/notifications/read-all';
+  static String notificationStats = '$basePath/notifications/stats';
+
+  // 搜索相关
+  static String search = '$basePath/search';
+  static String searchHistory = '$basePath/search/history';
+  static String deleteSearchHistory(int id) => '$basePath/search/history/$id';
+  static String hotKeywords = '$basePath/search/hot-keywords';
+
+  // 话题相关
+  static String topics = '$basePath/topics';
+  static String topic(int id) => '$basePath/topics/$id';
+  static String updateTopic(int id) => '$basePath/topics/$id';
+  static String deleteTopic(int id) => '$basePath/topics/$id';
+  static String followTopic(int id) => '$basePath/topics/$id/follow';
+  static String unfollowTopic(int id) => '$basePath/topics/$id/follow';
+  static String searchTopics = '$basePath/topics/search';
+  static String topicBySlug(String slug) => '$basePath/topics/slug/$slug';
+
+  // 配置相关
+  static String config = '$basePath/config';
+  static String homeConfig = '$basePath/config/home';
+  static String configList = '$basePath/config/list';
+  static String deleteConfig(String key) => '$basePath/config/$key';
+
+  // 举报相关
+  static String reports = '$basePath/reports';
+  static String reportStats = '$basePath/reports/stats';
+  static String report(int id) => '$basePath/reports/$id';
+  static String handleReport(int id) => '$basePath/reports/$id/handle';
+
+  // 推送相关
+  static String registerPushToken = '$basePath/push/register';
+  static String unregisterPushToken = '$basePath/push/unregister';
+  static String pushTokens = '$basePath/push/tokens';
+  static String sendPushNotification = '$basePath/push/send';
+
+  // 管理员相关
+  static String banUser(int id) => '$basePath/admin/users/$id/ban';
+  static String unbanUser(int id) => '$basePath/admin/users/$id/unban';
 
   // WebSocket
   static String webSocket = '$basePath/ws';

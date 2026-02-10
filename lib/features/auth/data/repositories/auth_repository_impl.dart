@@ -46,10 +46,18 @@ class AuthRepositoryImpl implements AuthRepository {
         phone: authResponse.user.phone,
         nickname: authResponse.user.nickname ?? '',
         avatar: authResponse.user.avatar,
+        background: authResponse.user.background,
+        bio: authResponse.user.bio,
+        email: authResponse.user.email,
         token: authResponse.access_token,
         refreshToken: authResponse.refresh_token,
+        followersCount: authResponse.user.followers_count,
+        followingCount: authResponse.user.following_count,
+        postsCount: authResponse.user.posts_count,
+        isVerified: authResponse.user.is_verified,
         createdAt:
             DateTime.tryParse(authResponse.user.created_at) ?? DateTime.now(),
+        updatedAt: DateTime.tryParse(authResponse.user.updated_at),
       ));
     } on UnauthorizedException catch (e) {
       return Left(UnauthorizedFailure(message: e.message));
@@ -127,10 +135,18 @@ class AuthRepositoryImpl implements AuthRepository {
         phone: authResponse.user.phone,
         nickname: authResponse.user.nickname ?? '',
         avatar: authResponse.user.avatar,
+        background: authResponse.user.background,
+        bio: authResponse.user.bio,
+        email: authResponse.user.email,
         token: authResponse.access_token,
         refreshToken: authResponse.refresh_token,
+        followersCount: authResponse.user.followers_count,
+        followingCount: authResponse.user.following_count,
+        postsCount: authResponse.user.posts_count,
+        isVerified: authResponse.user.is_verified,
         createdAt:
             DateTime.tryParse(authResponse.user.created_at) ?? DateTime.now(),
+        updatedAt: DateTime.tryParse(authResponse.user.updated_at),
       ));
     } on ServerException catch (e) {
       return Left(ServerFailure(message: e.message));
@@ -176,10 +192,17 @@ class AuthRepositoryImpl implements AuthRepository {
         phone: userInfo.phone,
         nickname: userInfo.nickname ?? '',
         avatar: userInfo.avatar,
+        background: userInfo.background,
+        bio: userInfo.bio,
         email: userInfo.email,
         token: token,
         refreshToken: await secureStorage.getRefreshToken(),
+        followersCount: userInfo.followers_count,
+        followingCount: userInfo.following_count,
+        postsCount: userInfo.posts_count,
+        isVerified: userInfo.is_verified,
         createdAt: DateTime.tryParse(userInfo.created_at) ?? DateTime.now(),
+        updatedAt: DateTime.tryParse(userInfo.updated_at),
       ));
     } on UnauthorizedException {
       await secureStorage.clearAll();

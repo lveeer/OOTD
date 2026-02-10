@@ -9,6 +9,7 @@ class MessageEntity {
   final MessageType type;
   final DateTime createdAt;
   final bool isRead;
+  final bool isRecalled;
   final Map<String, dynamic>? metadata;
 
   const MessageEntity({
@@ -19,6 +20,7 @@ class MessageEntity {
     required this.type,
     required this.createdAt,
     this.isRead = false,
+    this.isRecalled = false,
     this.metadata,
   });
 
@@ -30,6 +32,7 @@ class MessageEntity {
     MessageType? type,
     DateTime? createdAt,
     bool? isRead,
+    bool? isRecalled,
     Map<String, dynamic>? metadata,
   }) {
     return MessageEntity(
@@ -40,6 +43,7 @@ class MessageEntity {
       type: type ?? this.type,
       createdAt: createdAt ?? this.createdAt,
       isRead: isRead ?? this.isRead,
+      isRecalled: isRecalled ?? this.isRecalled,
       metadata: metadata ?? this.metadata,
     );
   }
@@ -100,6 +104,7 @@ class NotificationEntity {
   final String? actorName;
   final String? actorAvatar;
   final String? postId;
+  final String? amount; // 佣金金额（字符串类型避免精度问题）
   final DateTime createdAt;
   final bool isRead;
 
@@ -112,6 +117,7 @@ class NotificationEntity {
     this.actorName,
     this.actorAvatar,
     this.postId,
+    this.amount,
     required this.createdAt,
     this.isRead = false,
   });
@@ -125,6 +131,7 @@ class NotificationEntity {
     String? actorName,
     String? actorAvatar,
     String? postId,
+    String? amount,
     DateTime? createdAt,
     bool? isRead,
   }) {
@@ -137,6 +144,7 @@ class NotificationEntity {
       actorName: actorName ?? this.actorName,
       actorAvatar: actorAvatar ?? this.actorAvatar,
       postId: postId ?? this.postId,
+      amount: amount ?? this.amount,
       createdAt: createdAt ?? this.createdAt,
       isRead: isRead ?? this.isRead,
     );

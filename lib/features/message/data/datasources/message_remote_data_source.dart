@@ -1,55 +1,289 @@
+import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
+import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/errors/exceptions.dart';
+import '../../../../core/network/api_service.dart';
+import '../../../user_profile/domain/entities/user_entity.dart';
+import '../../domain/entities/message_entity.dart';
+import '../../../../shared/models/message.dart';
 
-/// 消息远程数据源
-/// 注意：消息功能需要通过 WebSocket 实现，本文件作为接口预留
+/// 消息远程数据源实现
+/// 使用 REST API 接口实现聊天功能
 @injectable
 class MessageRemoteDataSource {
+  final ApiService _apiService;
+
+  MessageRemoteDataSource(this._apiService);
+
   /// 获取会话列表
-  /// 注意：此功能需要通过 WebSocket 实现
-  Future<dynamic> getConversations() async {
-    throw NotImplementedException('消息会话列表需要通过 WebSocket 实现');
+  Future<List<ConversationEntity>> getConversations({
+    int page = 1,
+    int size = 20,
+  }) async {
+    try {
+      final response = await _apiService.get(
+        ApiEndpoints.conversations,
+        queryParameters: {'page': page, 'size': size},
+        parser: (data) => data,
+      );
+
+      final conversationsData = response['conversations'] as List;
+      return conversationsData.map((json) {
+        final otherUser = json['other_user'];
+        final lastMessageData = json['last_message'];
+
+        return ConversationEntity(
+          id: json['id'] as String,
+          otherUserId: otherUser['id'] as String,
+          otherUserName: otherUser['nickname'] as String,
+          otherUserAvatar: otherUser['avatar'] as String?,
+          lastMessage: lastMessageData != null
+              ? MessageEntity(
+                  id: lastMessageData['id'].toString(),
+                  conversationId: json['id'] as String,
+                  senderId: lastMessageData['sender_id']?.toString() ?? '',
+                  content: lastMessageData['content'] as String? ?? '',
+                  type: _parseMessageType(lastMessageData['type']),
+                  createdAt: DateTime.parse(lastMessageData['created_at']),
+                  isRead: false,
+                  isRecalled: lastMessageData['is_recalled'] as bool? ?? false,
+                )
+              : null,
+          unreadCount: json['unread_count'] as int? ?? 0,
+          updatedAt: DateTime.parse(json['updated_at']),
+          isPinned: json['is_pinned'] as bool? ?? false,
+        );
+      }).toList();
+    } catch (e) {
+      throw ServerException(message: e.toString());
+    }
   }
 
-  /// 获取系统通知列表
-  /// 注意：此功能需要通过 WebSocket 实现
-  Future<dynamic> getNotifications() async {
-    throw NotImplementedException('消息通知需要通过 WebSocket 实现');
+  /// 创建会话
+  Future<ConversationEntity> createConversation({
+    required String otherUserId,
+  }) async {
+    try {
+      final response = await _apiService.post(
+        ApiEndpoints.conversations,
+        queryParameters: {'other_user_id': otherUserId},
+        parser: (data) => data,
+      );
+
+      final otherUser = response['other_user'];
+      return ConversationEntity(
+        id: response['id'] as String,
+        otherUserId: otherUser['id'] as String,
+        otherUserName: otherUser['nickname'] as String,
+        otherUserAvatar: otherUser['avatar'] as String?,
+        lastMessage: null,
+        unreadCount: 0,
+        updatedAt: DateTime.now(),
+        isPinned: false,
+      );
+    } catch (e) {
+      throw ServerException(message: e.toString());
+    }
+  }
+
+  /// 获取会话详情
+  Future<ConversationEntity> getConversationDetail({
+    required String conversationId,
+  }) async {
+    try {
+      final response = await _apiService.get(
+        ApiEndpoints.conversation(conversationId),
+        parser: (data) => data,
+      );
+
+      final otherUser = response['other_user'];
+      final lastMessageData = response['last_message'];
+
+      return ConversationEntity(
+        id: response['id'] as String,
+        otherUserId: otherUser['id'] as String,
+        otherUserName: otherUser['nickname'] as String,
+        otherUserAvatar: otherUser['avatar'] as String?,
+        lastMessage: lastMessageData != null
+            ? MessageEntity(
+                id: lastMessageData['id'].toString(),
+                conversationId: response['id'] as String,
+                senderId: lastMessageData['sender_id']?.toString() ?? '',
+                content: lastMessageData['content'] as String? ?? '',
+                type: _parseMessageType(lastMessageData['type']),
+                createdAt: DateTime.parse(lastMessageData['created_at']),
+                isRead: false,
+                isRecalled: lastMessageData['is_recalled'] as bool? ?? false,
+              )
+            : null,
+        unreadCount: response['unread_count'] as int? ?? 0,
+        updatedAt: DateTime.parse(response['updated_at']),
+        isPinned: response['is_pinned'] as bool? ?? false,
+      );
+    } catch (e) {
+      throw ServerException(message: e.toString());
+    }
+  }
+
+  /// 删除会话
+  Future<void> deleteConversation({
+    required String conversationId,
+  }) async {
+    try {
+      await _apiService.deleteNoData(
+        ApiEndpoints.conversation(conversationId),
+      );
+    } catch (e) {
+      throw ServerException(message: e.toString());
+    }
   }
 
   /// 获取会话消息列表
-  /// 注意：此功能需要通过 WebSocket 实现
-  Future<dynamic> getMessages({
+  Future<List<MessageEntity>> getMessages({
     required String conversationId,
-    int limit = 20,
+    int page = 1,
+    int size = 20,
   }) async {
-    throw NotImplementedException('消息列表需要通过 WebSocket 实现');
+    try {
+      final response = await _apiService.get(
+        ApiEndpoints.conversationMessages(conversationId),
+        queryParameters: {'page': page, 'size': size},
+        parser: (data) => data,
+      );
+
+      final messagesData = response['messages'] as List;
+      return messagesData.map((json) {
+        return MessageEntity(
+          id: json['id'].toString(),
+          conversationId: json['conversation_id'] as String,
+          senderId: json['sender_id'].toString(),
+          content: json['content'] as String? ?? '',
+          type: _parseMessageType(json['type']),
+          createdAt: DateTime.parse(json['created_at']),
+          isRead: json['is_read'] as bool? ?? false,
+          isRecalled: json['is_recalled'] as bool? ?? false,
+          metadata: json['metadata'] as Map<String, dynamic>?,
+        );
+      }).toList();
+    } catch (e) {
+      throw ServerException(message: e.toString());
+    }
   }
 
   /// 发送消息
-  /// 注意：此功能需要通过 WebSocket 实现
-  Future<dynamic> sendMessage({
+  Future<MessageEntity> sendMessage({
     required String conversationId,
     required String content,
-    String type = 'text',
+    MessageType type = MessageType.text,
     Map<String, dynamic>? metadata,
   }) async {
-    throw NotImplementedException('发送消息需要通过 WebSocket 实现');
+    try {
+      final requestBody = {
+        'conversation_id': conversationId,
+        'content': content,
+        'type': type.name,
+        if (metadata != null) 'metadata': metadata,
+      };
+
+      final response = await _apiService.post(
+        ApiEndpoints.conversationMessages(conversationId),
+        data: requestBody,
+        parser: (data) => data,
+      );
+
+      return MessageEntity(
+        id: response['id'].toString(),
+        conversationId: response['conversation_id'] as String,
+        senderId: response['sender_id'].toString(),
+        content: response['content'] as String? ?? '',
+        type: _parseMessageType(response['type']),
+        createdAt: DateTime.parse(response['created_at']),
+        isRead: response['is_read'] as bool? ?? false,
+        isRecalled: response['is_recalled'] as bool? ?? false,
+        metadata: response['metadata'] as Map<String, dynamic>?,
+      );
+    } catch (e) {
+      throw ServerException(message: e.toString());
+    }
   }
 
-  /// 标记消息为已读
-  /// 注意：此功能需要通过 WebSocket 实现
-  Future<void> markAsRead({
+  /// 撤回消息
+  Future<void> recallMessage({
+    required int messageId,
+  }) async {
+    try {
+      await _apiService.deleteNoData(
+        ApiEndpoints.message(messageId),
+      );
+    } catch (e) {
+      throw ServerException(message: e.toString());
+    }
+  }
+
+  /// 置顶/取消置顶会话
+  Future<ConversationEntity> pinConversation({
+    required String conversationId,
+    required bool isPinned,
+  }) async {
+    try {
+      final response = await _apiService.post(
+        ApiEndpoints.pinConversation(conversationId),
+        data: {'is_pinned': isPinned},
+        parser: (data) => data,
+      );
+
+      final otherUser = response['other_user'];
+      final lastMessageData = response['last_message'];
+
+      return ConversationEntity(
+        id: response['id'] as String,
+        otherUserId: otherUser['id'] as String,
+        otherUserName: otherUser['nickname'] as String,
+        otherUserAvatar: otherUser['avatar'] as String?,
+        lastMessage: lastMessageData != null
+            ? MessageEntity(
+                id: lastMessageData['id'].toString(),
+                conversationId: response['id'] as String,
+                senderId: lastMessageData['sender_id']?.toString() ?? '',
+                content: lastMessageData['content'] as String? ?? '',
+                type: _parseMessageType(lastMessageData['type']),
+                createdAt: DateTime.parse(lastMessageData['created_at']),
+                isRead: false,
+              )
+            : null,
+        unreadCount: response['unread_count'] as int? ?? 0,
+        updatedAt: DateTime.parse(response['updated_at']),
+        isPinned: response['is_pinned'] as bool? ?? false,
+      );
+    } catch (e) {
+      throw ServerException(message: e.toString());
+    }
+  }
+
+  /// 标记会话已读
+  Future<void> markConversationAsRead({
     required String conversationId,
   }) async {
-    throw NotImplementedException('标记已读需要通过 WebSocket 实现');
+    try {
+      await _apiService.postNoData(
+        ApiEndpoints.markConversationRead(conversationId),
+      );
+    } catch (e) {
+      throw ServerException(message: e.toString());
+    }
   }
 
-  /// 标记通知为已读
-  /// 注意：此功能需要通过 WebSocket 实现
-  Future<void> markNotificationAsRead({
-    required String notificationId,
-  }) async {
-    throw NotImplementedException('标记通知已读需要通过 WebSocket 实现');
+  /// 解析消息类型
+  MessageType _parseMessageType(dynamic type) {
+    if (type == null) return MessageType.text;
+    final typeStr = type.toString().toLowerCase();
+    switch (typeStr) {
+      case 'image':
+        return MessageType.image;
+      case 'system':
+        return MessageType.system;
+      default:
+        return MessageType.text;
+    }
   }
 }

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../../core/constants/app_constants.dart';
-import '../../../../core/mock/mock_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/models/user.dart';
 import '../../../auth/domain/repositories/auth_repository.dart';
@@ -84,32 +83,49 @@ class _MyProfilePageState extends State<MyProfilePage> {
   }
 
   Future<void> _loadUserData() async {
-    if (MockConfig.enabled) {
-      // 使用 Mock 数据
-      setState(() {
-        _currentUser = User(
-          id: 'user_1',
-          nickname: '时尚达人',
-          avatar:
-              'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
-          background:
-              'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?w=800',
-          bio: '分享穿搭，发现好物',
-          followersCount: 1234,
-          followingCount: 567,
-          postsCount: 89,
-          isVerified: true,
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        );
-        _isLoading = false;
-      });
-    } else {
-      // 使用真实数据
-      final result = await widget.authRepository.getCurrentUser();
-      result.fold(
-        (failure) {
-          // 如果获取失败，使用默认数据
+    // 使用真实数据
+    final result = await widget.authRepository.getCurrentUser();
+    result.fold(
+      (failure) {
+        // 如果获取失败，使用默认数据
+        setState(() {
+          _currentUser = User(
+            id: 'unknown',
+            nickname: '未登录',
+            avatar: '',
+            background: '',
+            bio: '',
+            followersCount: 0,
+            followingCount: 0,
+            postsCount: 0,
+            isVerified: false,
+            createdAt: DateTime.now(),
+            updatedAt: DateTime.now(),
+          );
+          _isLoading = false;
+        });
+      },
+      (userEntity) {
+        // 将 UserEntity 转换为 User
+        if (userEntity != null) {
+          setState(() {
+            _currentUser = User(
+              id: userEntity.id,
+              nickname: userEntity.nickname,
+              avatar: userEntity.avatar,
+              background: userEntity.background,
+              bio: userEntity.bio,
+              followersCount: userEntity.followersCount,
+              followingCount: userEntity.followingCount,
+              postsCount: userEntity.postsCount,
+              isVerified: userEntity.isVerified,
+              createdAt: userEntity.createdAt,
+              updatedAt: userEntity.updatedAt ?? DateTime.now(),
+            );
+            _isLoading = false;
+          });
+        } else {
+          // userEntity 为 null，显示未登录状态
           setState(() {
             _currentUser = User(
               id: 'unknown',
@@ -126,48 +142,9 @@ class _MyProfilePageState extends State<MyProfilePage> {
             );
             _isLoading = false;
           });
-        },
-        (userEntity) {
-          // 将 UserEntity 转换为 User
-          if (userEntity != null) {
-            setState(() {
-              _currentUser = User(
-                id: userEntity.id,
-                nickname: userEntity.nickname,
-                avatar: userEntity.avatar,
-                background: userEntity.background,
-                bio: userEntity.bio,
-                followersCount: userEntity.followersCount,
-                followingCount: userEntity.followingCount,
-                postsCount: userEntity.postsCount,
-                isVerified: userEntity.isVerified,
-                createdAt: userEntity.createdAt,
-                updatedAt: userEntity.updatedAt ?? DateTime.now(),
-              );
-              _isLoading = false;
-            });
-          } else {
-            // userEntity 为 null，显示未登录状态
-            setState(() {
-              _currentUser = User(
-                id: 'unknown',
-                nickname: '未登录',
-                avatar: '',
-                background: '',
-                bio: '',
-                followersCount: 0,
-                followingCount: 0,
-                postsCount: 0,
-                isVerified: false,
-                createdAt: DateTime.now(),
-                updatedAt: DateTime.now(),
-              );
-              _isLoading = false;
-            });
-          }
-        },
-      );
-    }
+        }
+      },
+    );
   }
 
   @override

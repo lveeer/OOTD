@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_constants.dart';
-import '../../../../core/mock/mock_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../blocs/auth_bloc.dart';
@@ -276,24 +275,6 @@ class _RegisterPageState extends State<RegisterPage> {
                         foregroundColor: AppColors.grey600,
                       ),
                     ),
-                    if (MockConfig.enabled) ...[
-                      const SizedBox(height: AppConstants.spacingM),
-                      TextButton.icon(
-                        onPressed: () {
-                          _phoneController.text = MockConfig.testPhone;
-                          _smsCodeController.text = MockConfig.testSmsCode;
-                          _nicknameController.text = '测试用户';
-                        },
-                        icon: Icon(
-                          PhosphorIcons.magicWand(),
-                          size: 16,
-                        ),
-                        label: const Text('使用测试账号'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.grey600,
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),

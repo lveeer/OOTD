@@ -9,6 +9,8 @@ import '../blocs/discover_bloc.dart';
 import '../widgets/topic_card.dart';
 import '../widgets/user_card.dart';
 import '../widgets/trending_post_card.dart';
+import 'search_page.dart';
+import 'topics_page.dart';
 import '../../../user_profile/presentation/pages/user_detail_page.dart';
 import '../../../post_detail/presentation/pages/post_detail_page.dart';
 import '../../../post_detail/presentation/blocs/post_detail_bloc.dart';
@@ -43,9 +45,11 @@ class _DiscoverPageState extends State<DiscoverPage> {
   }
 
   void _onSearch(String query) {
-    if (query.isNotEmpty) {
-      context.read<DiscoverBloc>().add(DiscoverSearchRequested(query: query));
-    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => SearchPage(),
+      ),
+    );
   }
 
   @override
@@ -194,50 +198,94 @@ class _DiscoverPageState extends State<DiscoverPage> {
           ),
         ),
       ),
-      child: Container(
-        height: 40,
-        decoration: BoxDecoration(
-          color: AppColors.fillColor(brightness),
-          borderRadius: BorderRadius.circular(AppConstants.radiusL),
-        ),
-        child: TextField(
-          controller: _searchController,
-          onSubmitted: _onSearch,
-          decoration: InputDecoration(
-            hintText: '搜索穿搭、话题、用户',
-            hintStyle: TextStyle(
-              color: secondaryLabelColor,
-              fontSize: AppConstants.fontSizeM,
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppColors.fillColor(brightness),
+                borderRadius: BorderRadius.circular(AppConstants.radiusL),
+              ),
+              child: TextField(
+                controller: _searchController,
+                onSubmitted: _onSearch,
+                decoration: InputDecoration(
+                  hintText: '搜索穿搭、话题、用户',
+                  hintStyle: TextStyle(
+                    color: secondaryLabelColor,
+                    fontSize: AppConstants.fontSizeM,
+                  ),
+                  prefixIcon: Icon(
+                    PhosphorIcons.magnifyingGlass(),
+                    color: secondaryLabelColor,
+                    size: 20,
+                  ),
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                          icon: Icon(
+                            PhosphorIcons.x(),
+                            color: secondaryLabelColor,
+                            size: 18,
+                          ),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() {});
+                          },
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppConstants.spacingM,
+                    vertical: AppConstants.spacingS,
+                  ),
+                ),
+                style: TextStyle(
+                  color: labelColor,
+                  fontSize: AppConstants.fontSizeM,
+                ),
+              ),
             ),
-            prefixIcon: Icon(
-              PhosphorIcons.magnifyingGlass(),
-              color: secondaryLabelColor,
-              size: 20,
-            ),
-            suffixIcon: _searchController.text.isNotEmpty
-                ? IconButton(
-                    icon: Icon(
-                      PhosphorIcons.x(),
-                      color: secondaryLabelColor,
-                      size: 18,
+          ),
+          const SizedBox(width: AppConstants.spacingM),
+          InkWell(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => const TopicsPage(),
+                ),
+              );
+            },
+            borderRadius: BorderRadius.circular(AppConstants.radiusL),
+            child: Container(
+              height: 40,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppConstants.spacingM,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.fillColor(brightness),
+                borderRadius: BorderRadius.circular(AppConstants.radiusL),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    PhosphorIcons.hash(),
+                    color: secondaryLabelColor,
+                    size: 18,
+                  ),
+                  const SizedBox(width: AppConstants.spacingXS),
+                  Text(
+                    '话题',
+                    style: TextStyle(
+                      color: labelColor,
+                      fontSize: AppConstants.fontSizeM,
                     ),
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() {});
-                    },
-                  )
-                : null,
-            border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: AppConstants.spacingM,
-              vertical: AppConstants.spacingS,
+                  ),
+                ],
+              ),
             ),
           ),
-          style: TextStyle(
-            color: labelColor,
-            fontSize: AppConstants.fontSizeM,
-          ),
-        ),
+        ],
       ),
     );
   }

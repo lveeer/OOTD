@@ -53,6 +53,8 @@ import 'package:ootd/features/message/data/datasources/message_local_datasource.
     as _i499;
 import 'package:ootd/features/message/data/datasources/message_remote_data_source.dart'
     as _i64;
+import 'package:ootd/features/message/data/datasources/notification_remote_data_source.dart'
+    as _i295;
 import 'package:ootd/features/message/data/repositories/message_repository_impl.dart'
     as _i683;
 import 'package:ootd/features/message/domain/repositories/message_repository.dart'
@@ -147,8 +149,6 @@ extension GetItInjectableX on _i174.GetIt {
       environment,
       environmentFilter,
     );
-    gh.factory<_i64.MessageRemoteDataSource>(
-        () => _i64.MessageRemoteDataSource());
     gh.singleton<_i887.SecureStorageHelper>(() => _i887.SecureStorageHelper());
     gh.factory<_i499.MessageLocalDataSource>(
         () => _i499.MessageLocalDataSourceImpl());
@@ -220,6 +220,10 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i382.PostEditorRemoteDataSource(gh<_i706.ApiService>()));
     gh.factory<_i600.DiscoverRemoteDataSource>(
         () => _i600.DiscoverRemoteDataSource(gh<_i706.ApiService>()));
+    gh.factory<_i64.MessageRemoteDataSource>(
+        () => _i64.MessageRemoteDataSource(gh<_i706.ApiService>()));
+    gh.factory<_i295.NotificationRemoteDataSource>(
+        () => _i295.NotificationRemoteDataSource(gh<_i706.ApiService>()));
     gh.factory<_i746.DiscoverRepository>(() =>
         _i840.DiscoverRepositoryImpl(gh<_i600.DiscoverRemoteDataSource>()));
     gh.factory<_i784.SendSmsCodeUseCase>(

@@ -6,6 +6,14 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/glass_card.dart';
 import '../../../../shared/widgets/glass_dialog.dart';
 import '../../../auth/presentation/blocs/auth_bloc.dart';
+import '../blocs/settings_bloc.dart';
+import 'privacy_settings_page.dart';
+import 'notification_settings_page.dart';
+import 'theme_settings_page.dart';
+import 'language_settings_page.dart';
+import 'account_security_page.dart';
+import 'about_page.dart';
+import 'admin_users_page.dart';
 
 /// 设置页面
 /// 极简白灰风格，包含账号设置、隐私设置、通知设置和退出登录
@@ -66,7 +74,40 @@ class SettingsPage extends StatelessWidget {
               size: 18,
             ),
             onTap: () {
-              // TODO: 跳转到账号与安全页面
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const AccountSecurityPage(),
+                ),
+              );
+            },
+          ),
+          GlassListTile(
+            leading: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: AppColors.fillColor(brightness),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                PhosphorIcons.usersThree(),
+                color: labelColor,
+                size: 18,
+              ),
+            ),
+            title: Text('用户管理'),
+            subtitle: Text('管理平台用户（仅管理员）'),
+            trailing: Icon(
+              PhosphorIcons.caretRight(),
+              color: secondaryLabelColor,
+              size: 18,
+            ),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const AdminUsersPage(),
+                ),
+              );
             },
           ),
           GlassListTile(
@@ -90,7 +131,11 @@ class SettingsPage extends StatelessWidget {
               size: 18,
             ),
             onTap: () {
-              // TODO: 跳转到隐私设置页面
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const PrivacySettingsPage(),
+                ),
+              );
             },
           ),
 
@@ -120,7 +165,11 @@ class SettingsPage extends StatelessWidget {
               size: 18,
             ),
             onTap: () {
-              // TODO: 跳转到推送通知页面
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const NotificationSettingsPage(),
+                ),
+              );
             },
           ),
           GlassListTile(
@@ -144,7 +193,11 @@ class SettingsPage extends StatelessWidget {
               size: 18,
             ),
             onTap: () {
-              // TODO: 跳转到私信通知页面
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const NotificationSettingsPage(),
+                ),
+              );
             },
           ),
 
@@ -173,7 +226,11 @@ class SettingsPage extends StatelessWidget {
               size: 18,
             ),
             onTap: () {
-              // TODO: 跳转到深色模式设置页面
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const ThemeSettingsPage(),
+                ),
+              );
             },
           ),
           GlassListTile(
@@ -198,7 +255,11 @@ class SettingsPage extends StatelessWidget {
               size: 18,
             ),
             onTap: () {
-              // TODO: 跳转到语言设置页面
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const LanguageSettingsPage(),
+                ),
+              );
             },
           ),
 
@@ -227,7 +288,11 @@ class SettingsPage extends StatelessWidget {
               size: 18,
             ),
             onTap: () {
-              // TODO: 跳转到关于我们页面
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const AboutPage(),
+                ),
+              );
             },
           ),
           GlassListTile(
@@ -251,7 +316,9 @@ class SettingsPage extends StatelessWidget {
               size: 18,
             ),
             onTap: () {
-              // TODO: 跳转到评分页面
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('评分功能开发中')),
+              );
             },
           ),
 

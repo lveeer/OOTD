@@ -17,6 +17,7 @@ class Message extends Equatable {
   final MessageType type;
   final DateTime createdAt;
   final bool isRead;
+  final bool isRecalled;
   final Map<String, dynamic>? metadata;
 
   const Message({
@@ -27,6 +28,7 @@ class Message extends Equatable {
     required this.type,
     required this.createdAt,
     this.isRead = false,
+    this.isRecalled = false,
     this.metadata,
   });
 
@@ -39,6 +41,7 @@ class Message extends Equatable {
         type,
         createdAt,
         isRead,
+        isRecalled,
         metadata,
       ];
 
@@ -50,6 +53,7 @@ class Message extends Equatable {
     MessageType? type,
     DateTime? createdAt,
     bool? isRead,
+    bool? isRecalled,
     Map<String, dynamic>? metadata,
   }) {
     return Message(
@@ -60,6 +64,7 @@ class Message extends Equatable {
       type: type ?? this.type,
       createdAt: createdAt ?? this.createdAt,
       isRead: isRead ?? this.isRead,
+      isRecalled: isRecalled ?? this.isRecalled,
       metadata: metadata ?? this.metadata,
     );
   }
@@ -73,6 +78,7 @@ class Message extends Equatable {
       'type': type.name,
       'createdAt': createdAt.toIso8601String(),
       'isRead': isRead,
+      'isRecalled': isRecalled,
       'metadata': metadata,
     };
   }
@@ -89,6 +95,7 @@ class Message extends Equatable {
       ),
       createdAt: DateTime.parse(json['createdAt'] as String),
       isRead: json['isRead'] as bool? ?? false,
+      isRecalled: json['isRecalled'] as bool? ?? false,
       metadata: json['metadata'] as Map<String, dynamic>?,
     );
   }
@@ -169,6 +176,7 @@ class SystemNotification extends Equatable {
   final String content;
   final User? actor;
   final String? postId;
+  final String? amount; // 佣金金额（字符串类型避免精度问题）
   final DateTime createdAt;
   final bool isRead;
 
@@ -179,6 +187,7 @@ class SystemNotification extends Equatable {
     required this.content,
     this.actor,
     this.postId,
+    this.amount,
     required this.createdAt,
     this.isRead = false,
   });
@@ -191,6 +200,7 @@ class SystemNotification extends Equatable {
         content,
         actor,
         postId,
+        amount,
         createdAt,
         isRead,
       ];
@@ -202,6 +212,7 @@ class SystemNotification extends Equatable {
     String? content,
     User? actor,
     String? postId,
+    String? amount,
     DateTime? createdAt,
     bool? isRead,
   }) {
@@ -212,6 +223,7 @@ class SystemNotification extends Equatable {
       content: content ?? this.content,
       actor: actor ?? this.actor,
       postId: postId ?? this.postId,
+      amount: amount ?? this.amount,
       createdAt: createdAt ?? this.createdAt,
       isRead: isRead ?? this.isRead,
     );
@@ -225,6 +237,7 @@ class SystemNotification extends Equatable {
       'content': content,
       'actor': actor?.toJson(),
       'postId': postId,
+      'amount': amount,
       'createdAt': createdAt.toIso8601String(),
       'isRead': isRead,
     };
