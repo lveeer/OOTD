@@ -1,67 +1,104 @@
 /// API端点定义
+/// 基础路径: /api/v1
 class ApiEndpoints {
+  static const String basePath = '/api/v1';
+
+  // 基础接口
+  static String health = '$basePath/health';
+
   // 认证相关
-  static const String login = '/auth/login';
-  static const String register = '/auth/register';
-  static const String logout = '/auth/logout';
-  static const String refreshToken = '/auth/refresh';
-  static const String sendSmsCode = '/auth/sms/send';
-  static const String verifySmsCode = '/auth/sms/verify';
+  static String sendSmsCode = '$basePath/auth/sms/send';
+  static String verifySmsCode = '$basePath/auth/sms/verify';
+  static String register = '$basePath/auth/register';
+  static String login = '$basePath/auth/login';
+  static String refreshToken = '$basePath/auth/refresh';
+  static String logout = '$basePath/auth/logout';
 
   // 用户相关
-  static const String userProfile = '/user/profile';
-  static const String updateProfile = '/user/profile/update';
-  static const String followUser = '/user/follow';
-  static const String unfollowUser = '/user/unfollow';
-  static const String getFollowers = '/user/followers';
-  static const String getFollowing = '/user/following';
+  static String user(int id) => '$basePath/users/$id';
+  static String updateUser(int id) => '$basePath/users/$id';
+  static String followUser(int id) => '$basePath/users/$id/follow';
+  static String unfollowUser(int id) => '$basePath/users/$id/follow';
+  static String getFollowers(int id) => '$basePath/users/$id/followers';
+  static String getFollowing(int id) => '$basePath/users/$id/following';
+  static String getUserPosts(int id) => '$basePath/users/$id/posts';
 
   // 帖子相关
-  static const String feed = '/posts/feed';
-  static const String postDetail = '/posts';
-  static const String createPost = '/posts';
-  static const String updatePost = '/posts';
-  static const String deletePost = '/posts';
-  static const String likePost = '/posts/like';
-  static const String unlikePost = '/posts/unlike';
-  static const String collectPost = '/posts/collect';
-  static const String uncollectPost = '/posts/uncollect';
-  static const String sharePost = '/posts/share';
+  static String posts = '$basePath/posts';
+  static String post(int id) => '$basePath/posts/$id';
+  static String updatePost(int id) => '$basePath/posts/$id';
+  static String deletePost(int id) => '$basePath/posts/$id';
+  static String likePost(int id) => '$basePath/posts/$id/like';
+  static String unlikePost(int id) => '$basePath/posts/$id/like';
+  static String collectPost(int id) => '$basePath/posts/$id/collect';
+  static String uncollectPost(int id) => '$basePath/posts/$id/collect';
+  static String sharePost(int id) => '$basePath/posts/$id/share';
+  static String postComments(int id) => '$basePath/posts/$id/comments';
+  static String addPostTag(int id) => '$basePath/posts/$id/tags';
+  static String removePostTag(int id, int tagId) =>
+      '$basePath/posts/$id/tags/$tagId';
+  static String searchPosts = '$basePath/posts/search';
 
   // 评论相关
-  static const String comments = '/comments';
-  static const String createComment = '/comments';
-  static const String deleteComment = '/comments';
-  static const String likeComment = '/comments/like';
-  static const String unlikeComment = '/comments/unlike';
+  static String comment(int id) => '$basePath/comments/$id';
+  static String likeComment(int id) => '$basePath/comments/$id/like';
+  static String unlikeComment(int id) => '$basePath/comments/$id/like';
+
+  // Feed相关
+  static String feed = '$basePath/feed';
+  static String recommendFeed = '$basePath/feed/recommend';
+
+  // 收藏相关
+  static String collections = '$basePath/collections';
 
   // 商品相关
-  static const String searchProduct = '/products/search';
-  static const String productDetail = '/products';
-  static const String convertLink = '/products/convert-link';
-  static const String parseTaobaoPassword = '/products/parse-taobao-password';
-  static const String getFavorites = '/products/favorites';
-  static const String addFavorite = '/products/favorites';
-  static const String removeFavorite = '/products/favorites';
+  static String parseProduct = '$basePath/products/parse';
+  static String convertLink = '$basePath/products/convert-link';
+  static String parseTaobaoPassword =
+      '$basePath/products/parse-taobao-password';
+  static String product(int id) => '$basePath/products/$id';
+  static String searchProducts = '$basePath/products/search';
+  static String hotProducts = '$basePath/products/hot';
+  static String refreshProduct(int id) => '$basePath/products/$id/refresh';
+  static String collectProduct(int id) => '$basePath/products/$id/collect';
+  static String uncollectProduct(int id) => '$basePath/products/$id/collect';
+  static String collectedProducts = '$basePath/products/collected';
+
+  // 分类相关
+  static String categories = '$basePath/categories';
+  static String category(int id) => '$basePath/categories/$id';
+  static String updateCategory(int id) => '$basePath/categories/$id';
+  static String deleteCategory(int id) => '$basePath/categories/$id';
+  static String categoryProducts(int id) => '$basePath/categories/$id/products';
 
   // 上传相关
-  static const String uploadImage = '/upload/image';
-  static const String uploadVideo = '/upload/video';
+  static String uploadImage = '$basePath/upload/image';
+  static String uploadVideo = '$basePath/upload/video';
+  static String uploadBatch = '$basePath/upload/batch';
+  static String get batchUploadImages => uploadBatch;
 
-  // 钱包/佣金相关
-  static const String wallet = '/wallet';
-  static const String commissionHistory = '/wallet/commission';
-  static const String withdraw = '/wallet/withdraw';
-  static const String withdrawHistory = '/wallet/withdraw/history';
+  // 钱包相关
+  static String wallet = '$basePath/wallet';
+  static String commissions = '$basePath/wallet/commissions';
+  static String withdraw = '$basePath/wallet/withdraw';
+  static String withdrawals = '$basePath/wallet/withdrawals';
 
-  // 数据分析
-  static const String analytics = '/analytics';
-  static const String gmvTrend = '/analytics/gmv-trend';
-  static const String conversionFunnel = '/analytics/conversion-funnel';
-  static const String categoryDistribution = '/analytics/category-distribution';
+  // 草稿箱相关
+  static String drafts = '$basePath/drafts';
+  static String draft(int id) => '$basePath/drafts/$id';
+  static String updateDraft(int id) => '$basePath/drafts/$id';
+  static String deleteDraft(int id) => '$basePath/drafts/$id';
+  static String publishDraft(int id) => '$basePath/drafts/$id/publish';
+  static String deleteDraftEndpoint(int id) => '$basePath/drafts/$id';
 
-  // 草稿箱
-  static const String drafts = '/drafts';
-  static const String saveDraft = '/drafts';
-  static const String deleteDraft = '/drafts';
+  // 数据分析相关
+  static String gmvTrend = '$basePath/analytics/gmv-trend';
+  static String conversionFunnel = '$basePath/analytics/conversion-funnel';
+  static String categoryDistribution =
+      '$basePath/analytics/category-distribution';
+  static String postStats = '$basePath/analytics/post-stats';
+  static String userStats = '$basePath/analytics/user-stats';
+
+  // WebSocket
+  static String webSocket = '$basePath/ws';
 }

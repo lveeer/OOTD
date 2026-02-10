@@ -36,7 +36,8 @@ class SecureStorageHelper {
 
   Future<void> setRefreshToken(String refreshToken) async {
     try {
-      await _storage.write(key: AppConstants.secureRefreshTokenKey, value: refreshToken);
+      await _storage.write(
+          key: AppConstants.secureRefreshTokenKey, value: refreshToken);
     } catch (e) {
       AppLogger.error('Failed to save refresh token', error: e);
     }
@@ -100,6 +101,25 @@ class SecureStorageHelper {
     } catch (e) {
       AppLogger.error('Failed to write key: $key', error: e);
       throw CacheException(message: '保存数据失败');
+    }
+  }
+
+  Future<void> setUserId(String userId) async {
+    try {
+      await _storage.write(key: AppConstants.secureUserIdKey, value: userId);
+      AppLogger.info('User ID saved successfully');
+    } catch (e) {
+      AppLogger.error('Failed to save user ID', error: e);
+      throw CacheException(message: '保存用户ID失败');
+    }
+  }
+
+  Future<String?> getUserId() async {
+    try {
+      return await _storage.read(key: AppConstants.secureUserIdKey);
+    } catch (e) {
+      AppLogger.error('Failed to read user ID', error: e);
+      return null;
     }
   }
 }

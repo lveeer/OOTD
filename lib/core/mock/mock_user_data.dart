@@ -6,7 +6,8 @@ class MockUserData {
   static const userId = 'mock_user_001';
   static const phone = MockConfig.testPhone;
   static const nickname = MockConfig.testNickname;
-  static const avatar = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
+  static const avatar =
+      'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
   static const bio = '热爱穿搭，分享生活';
   static const email = 'test@example.com';
   static const token = 'mock_jwt_token_1234567890';
@@ -38,7 +39,8 @@ class MockUserData {
       'id': 'mock_user_001',
       'phone': '13800138000',
       'nickname': '测试用户',
-      'avatar': 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
+      'avatar':
+          'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
       'bio': '热爱穿搭，分享生活',
       'email': 'test@example.com',
       'followersCount': 1256,
@@ -50,7 +52,8 @@ class MockUserData {
       'id': 'mock_user_002',
       'phone': '13900139000',
       'nickname': '时尚达人',
-      'avatar': 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
+      'avatar':
+          'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
       'bio': '穿搭博主 | 坐标上海',
       'email': 'fashion@example.com',
       'followersCount': 5230,
@@ -62,7 +65,8 @@ class MockUserData {
       'id': 'mock_user_003',
       'phone': '13700137000',
       'nickname': '简约生活',
-      'avatar': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
+      'avatar':
+          'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
       'bio': '极简主义穿搭爱好者',
       'email': 'simple@example.com',
       'followersCount': 3456,

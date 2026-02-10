@@ -27,7 +27,8 @@ class DiscoverRefreshing extends DiscoverState {
   });
 
   @override
-  List<Object?> get props => [topics, recommendedUsers, trendingPosts, followedTopics, followedUsers];
+  List<Object?> get props =>
+      [topics, recommendedUsers, trendingPosts, followedTopics, followedUsers];
 }
 
 class DiscoverLoaded extends DiscoverState {
@@ -46,7 +47,8 @@ class DiscoverLoaded extends DiscoverState {
   });
 
   @override
-  List<Object?> get props => [topics, recommendedUsers, trendingPosts, followedTopics, followedUsers];
+  List<Object?> get props =>
+      [topics, recommendedUsers, trendingPosts, followedTopics, followedUsers];
 
   DiscoverLoaded copyWith({
     List<TopicEntity>? topics,

@@ -16,7 +16,7 @@ void main() {
 
     // Trigger a few frames to allow initial animations and async operations to start
     await tester.pump();
-    
+
     // Wait for the FeedBloc's async operation to complete (500ms delay)
     await tester.pump(const Duration(milliseconds: 600));
 

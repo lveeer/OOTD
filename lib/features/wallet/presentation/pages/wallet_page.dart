@@ -190,7 +190,9 @@ class _WalletPageState extends State<WalletPage> {
         margin: const EdgeInsets.only(left: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.accent : AppColors.grey100, // 使用 accent（黑色）
+          color: isSelected
+              ? AppColors.accent
+              : AppColors.grey100, // 使用 accent（黑色）
           borderRadius: BorderRadius.circular(AppConstants.radiusS),
         ),
         child: Text(
@@ -198,7 +200,8 @@ class _WalletPageState extends State<WalletPage> {
           style: TextStyle(
             fontSize: AppConstants.fontSizeS,
             color: isSelected ? Colors.white : AppColors.grey600,
-            fontWeight: isSelected ? FontWeight.w500 : FontWeight.normal, // Medium
+            fontWeight:
+                isSelected ? FontWeight.w500 : FontWeight.normal, // Medium
           ),
         ),
       ),

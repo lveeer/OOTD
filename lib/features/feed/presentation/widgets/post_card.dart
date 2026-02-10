@@ -89,7 +89,8 @@ class PostCard extends StatelessWidget {
                               ? AppColors.grey100
                               : AppColors.grey800,
                           height: 200,
-                          child: Icon(PhosphorIcons.image(), color: secondaryLabelColor),
+                          child: Icon(PhosphorIcons.image(),
+                              color: secondaryLabelColor),
                         ),
                       ),
                     ),
@@ -104,7 +105,8 @@ class PostCard extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: Colors.black.withOpacity(0.6),
-                            borderRadius: BorderRadius.circular(AppConstants.radiusS),
+                            borderRadius:
+                                BorderRadius.circular(AppConstants.radiusS),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -139,7 +141,8 @@ class PostCard extends StatelessWidget {
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (context) => UserDetailPage(user: post.author),
+                            builder: (context) =>
+                                UserDetailPage(user: post.author),
                           ),
                         );
                       },
@@ -148,11 +151,14 @@ class PostCard extends StatelessWidget {
                           CircleAvatar(
                             radius: 8, // 缩小头像
                             backgroundImage: post.author.avatar != null
-                                ? CachedNetworkImageProvider(post.author.avatar!)
+                                ? CachedNetworkImageProvider(
+                                    post.author.avatar!)
                                 : null,
-                            backgroundColor: secondaryLabelColor.withOpacity(0.3),
+                            backgroundColor:
+                                secondaryLabelColor.withOpacity(0.3),
                             child: post.author.avatar == null
-                                ? Icon(PhosphorIcons.user(), size: 10, color: secondaryLabelColor)
+                                ? Icon(PhosphorIcons.user(),
+                                    size: 10, color: secondaryLabelColor)
                                 : null,
                           ),
                           const SizedBox(width: 4),

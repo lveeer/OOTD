@@ -170,13 +170,17 @@ class _ChatInputFieldState extends State<ChatInputField> {
       width: 40,
       height: 40,
       decoration: BoxDecoration(
-        color: _isComposing ? AppColors.accent : AppColors.fillColor(Theme.of(context).brightness),
+        color: _isComposing
+            ? AppColors.accent
+            : AppColors.fillColor(Theme.of(context).brightness),
         shape: BoxShape.circle,
       ),
       child: IconButton(
         icon: Icon(PhosphorIcons.paperPlaneRight(), size: 20),
         onPressed: _isComposing ? _handleSend : null,
-        color: _isComposing ? Colors.white : AppColors.secondaryLabelColor(Theme.of(context).brightness),
+        color: _isComposing
+            ? Colors.white
+            : AppColors.secondaryLabelColor(Theme.of(context).brightness),
         padding: EdgeInsets.zero,
       ),
     );

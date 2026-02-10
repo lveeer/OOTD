@@ -2,34 +2,182 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/mock/mock_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/models/user.dart';
+import '../../../auth/domain/repositories/auth_repository.dart';
 import '../../../wallet/presentation/pages/wallet_page.dart';
+import '../../domain/entities/user_entity.dart' as userProfile;
+import 'edit_profile_page.dart';
+import 'settings_page.dart';
 
 class MyProfilePage extends StatefulWidget {
-  const MyProfilePage({super.key});
+  final AuthRepository authRepository;
+
+  const MyProfilePage({
+    super.key,
+    required this.authRepository,
+  });
 
   @override
   State<MyProfilePage> createState() => _MyProfilePageState();
 }
 
 class _MyProfilePageState extends State<MyProfilePage> {
-  final User _currentUser = User(
-    id: 'user_1',
-    nickname: '时尚达人',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
-    background: 'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?w=800',
-    bio: '分享穿搭，发现好物',
-    followersCount: 1234,
-    followingCount: 567,
-    postsCount: 89,
-    isVerified: true,
-    createdAt: DateTime.now(),
-    updatedAt: DateTime.now(),
-  );
+  User? _currentUser;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  Future<void> _navigateToEditProfile() async {
+    if (_currentUser == null) return;
+
+    // 转换为 UserProfile 的 UserEntity
+    final userEntity = userProfile.UserEntity(
+      id: _currentUser!.id,
+      nickname: _currentUser!.nickname,
+      avatar: _currentUser!.avatar,
+      background: _currentUser!.background,
+      bio: _currentUser!.bio,
+      phone: _currentUser!.phone,
+      email: _currentUser!.email,
+      followersCount: _currentUser!.followersCount,
+      followingCount: _currentUser!.followingCount,
+      postsCount: _currentUser!.postsCount,
+      isVerified: _currentUser!.isVerified,
+      createdAt: _currentUser!.createdAt,
+      updatedAt: _currentUser!.updatedAt,
+    );
+
+    // 跳转到编辑资料页面
+    final result = await Navigator.push<userProfile.UserEntity>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => EditProfilePage(user: userEntity),
+      ),
+    );
+
+    // 如果返回了更新后的用户数据,刷新页面
+    if (result != null && mounted) {
+      setState(() {
+        _currentUser = User(
+          id: result.id,
+          nickname: result.nickname,
+          avatar: result.avatar,
+          background: result.background,
+          bio: result.bio,
+          phone: result.phone,
+          email: result.email,
+          followersCount: result.followersCount,
+          followingCount: result.followingCount,
+          postsCount: result.postsCount,
+          isVerified: result.isVerified,
+          createdAt: result.createdAt,
+          updatedAt: result.updatedAt,
+        );
+      });
+    }
+  }
+
+  Future<void> _loadUserData() async {
+    if (MockConfig.enabled) {
+      // 使用 Mock 数据
+      setState(() {
+        _currentUser = User(
+          id: 'user_1',
+          nickname: '时尚达人',
+          avatar:
+              'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
+          background:
+              'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?w=800',
+          bio: '分享穿搭，发现好物',
+          followersCount: 1234,
+          followingCount: 567,
+          postsCount: 89,
+          isVerified: true,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+        _isLoading = false;
+      });
+    } else {
+      // 使用真实数据
+      final result = await widget.authRepository.getCurrentUser();
+      result.fold(
+        (failure) {
+          // 如果获取失败，使用默认数据
+          setState(() {
+            _currentUser = User(
+              id: 'unknown',
+              nickname: '未登录',
+              avatar: '',
+              background: '',
+              bio: '',
+              followersCount: 0,
+              followingCount: 0,
+              postsCount: 0,
+              isVerified: false,
+              createdAt: DateTime.now(),
+              updatedAt: DateTime.now(),
+            );
+            _isLoading = false;
+          });
+        },
+        (userEntity) {
+          // 将 UserEntity 转换为 User
+          if (userEntity != null) {
+            setState(() {
+              _currentUser = User(
+                id: userEntity.id,
+                nickname: userEntity.nickname,
+                avatar: userEntity.avatar,
+                background: userEntity.background,
+                bio: userEntity.bio,
+                followersCount: userEntity.followersCount,
+                followingCount: userEntity.followingCount,
+                postsCount: userEntity.postsCount,
+                isVerified: userEntity.isVerified,
+                createdAt: userEntity.createdAt,
+                updatedAt: userEntity.updatedAt ?? DateTime.now(),
+              );
+              _isLoading = false;
+            });
+          } else {
+            // userEntity 为 null，显示未登录状态
+            setState(() {
+              _currentUser = User(
+                id: 'unknown',
+                nickname: '未登录',
+                avatar: '',
+                background: '',
+                bio: '',
+                followersCount: 0,
+                followingCount: 0,
+                postsCount: 0,
+                isVerified: false,
+                createdAt: DateTime.now(),
+                updatedAt: DateTime.now(),
+              );
+              _isLoading = false;
+            });
+          }
+        },
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -66,7 +214,12 @@ class _MyProfilePageState extends State<MyProfilePage> {
         IconButton(
           icon: Icon(PhosphorIcons.gear()),
           onPressed: () {
-            // TODO: 跳转到设置页面
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const SettingsPage(),
+              ),
+            );
           },
         ),
         IconButton(
@@ -106,7 +259,8 @@ class _MyProfilePageState extends State<MyProfilePage> {
                 ),
                 child: CircleAvatar(
                   radius: 50,
-                  backgroundImage: CachedNetworkImageProvider(_currentUser.avatar ?? ''),
+                  backgroundImage:
+                      CachedNetworkImageProvider(_currentUser!.avatar ?? ''),
                   backgroundColor: AppColors.grey100,
                 ),
               ),
@@ -135,13 +289,13 @@ class _MyProfilePageState extends State<MyProfilePage> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              _currentUser.nickname,
+              _currentUser!.nickname,
               style: const TextStyle(
                 fontSize: AppConstants.fontSizeXL,
                 fontWeight: FontWeight.bold,
               ),
             ),
-            if (_currentUser.isVerified)
+            if (_currentUser!.isVerified)
               Padding(
                 padding: const EdgeInsets.only(left: 4),
                 child: Icon(
@@ -174,9 +328,9 @@ class _MyProfilePageState extends State<MyProfilePage> {
               ],
             ),
           ),
-          child: _currentUser.background != null
+          child: (_currentUser!.background?.isNotEmpty ?? false)
               ? CachedNetworkImage(
-                  imageUrl: _currentUser.background!,
+                  imageUrl: _currentUser!.background!,
                   fit: BoxFit.cover,
                   width: double.infinity,
                   height: 180,
@@ -188,9 +342,7 @@ class _MyProfilePageState extends State<MyProfilePage> {
           top: 8,
           right: 8,
           child: GestureDetector(
-            onTap: () {
-              // TODO: 跳转到更换背景图页面
-            },
+            onTap: _navigateToEditProfile,
             child: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
@@ -210,9 +362,7 @@ class _MyProfilePageState extends State<MyProfilePage> {
           children: [
             const SizedBox(height: 80),
             GestureDetector(
-              onTap: () {
-                // TODO: 跳转到编辑资料页面
-              },
+              onTap: _navigateToEditProfile,
               child: Stack(
                 children: [
                   Container(
@@ -232,7 +382,8 @@ class _MyProfilePageState extends State<MyProfilePage> {
                     ),
                     child: CircleAvatar(
                       radius: 50,
-                      backgroundImage: CachedNetworkImageProvider(_currentUser.avatar ?? ''),
+                      backgroundImage: CachedNetworkImageProvider(
+                          _currentUser!.avatar ?? ''),
                       backgroundColor: AppColors.grey100,
                     ),
                   ),
@@ -261,13 +412,13 @@ class _MyProfilePageState extends State<MyProfilePage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  _currentUser.nickname,
+                  _currentUser!.nickname,
                   style: const TextStyle(
                     fontSize: AppConstants.fontSizeXL,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                if (_currentUser.isVerified)
+                if (_currentUser!.isVerified)
                   Padding(
                     padding: const EdgeInsets.only(left: 4),
                     child: Icon(
@@ -293,9 +444,9 @@ class _MyProfilePageState extends State<MyProfilePage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _buildStatItem('${_currentUser.postsCount}', '帖子'),
-          _buildStatItem('${_currentUser.followersCount}', '粉丝'),
-          _buildStatItem('${_currentUser.followingCount}', '关注'),
+          _buildStatItem('${_currentUser!.postsCount}', '帖子'),
+          _buildStatItem('${_currentUser!.followersCount}', '粉丝'),
+          _buildStatItem('${_currentUser!.followingCount}', '关注'),
         ],
       ),
     );
@@ -321,9 +472,9 @@ class _MyProfilePageState extends State<MyProfilePage> {
                 ],
               ),
             ),
-            child: _currentUser.background != null
+            child: (_currentUser!.background?.isNotEmpty ?? false)
                 ? CachedNetworkImage(
-                    imageUrl: _currentUser.background!,
+                    imageUrl: _currentUser!.background!,
                     fit: BoxFit.cover,
                     width: double.infinity,
                     height: 200,
@@ -462,7 +613,7 @@ class _MyProfilePageState extends State<MyProfilePage> {
         AppConstants.spacingL,
       ),
       child: Text(
-        _currentUser.bio ?? '',
+        _currentUser!.bio ?? '',
         style: TextStyle(
           fontSize: AppConstants.fontSizeM,
           color: AppColors.grey700,
@@ -481,9 +632,7 @@ class _MyProfilePageState extends State<MyProfilePage> {
           SizedBox(
             width: 130,
             child: OutlinedButton.icon(
-              onPressed: () {
-                // TODO: 跳转到编辑资料页面
-              },
+              onPressed: _navigateToEditProfile,
               icon: Icon(PhosphorIcons.pencilSimple(), size: 18),
               label: const Text('编辑资料', style: TextStyle(fontSize: 14)),
               style: OutlinedButton.styleFrom(

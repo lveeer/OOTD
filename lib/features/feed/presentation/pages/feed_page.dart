@@ -51,7 +51,9 @@ class _FeedPageState extends State<FeedPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: theme.brightness == Brightness.light ? const Color(0xFFFAFAFA) : AppColors.darkBackground,
+      backgroundColor: theme.brightness == Brightness.light
+          ? const Color(0xFFFAFAFA)
+          : AppColors.darkBackground,
       appBar: GlassAppBar(
         title: '今日穿搭',
         actions: [
@@ -79,7 +81,9 @@ class _FeedPageState extends State<FeedPage> {
           }
 
           if (state is FeedLoaded || state is FeedRefreshing) {
-            final posts = state is FeedLoaded ? state.posts : (state as FeedRefreshing).posts;
+            final posts = state is FeedLoaded
+                ? state.posts
+                : (state as FeedRefreshing).posts;
             final isLoadingMore = state is FeedLoaded && state.isLoadingMore;
 
             if (posts.isEmpty) {
@@ -96,8 +100,7 @@ class _FeedPageState extends State<FeedPage> {
               child: NotificationListener<ScrollNotification>(
                 onNotification: (notification) {
                   if (notification is ScrollStartNotification) {
-                  } else if (notification is ScrollEndNotification) {
-                  }
+                  } else if (notification is ScrollEndNotification) {}
                   return false;
                 },
                 child: MasonryGridView.count(

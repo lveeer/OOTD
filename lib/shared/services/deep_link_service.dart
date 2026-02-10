@@ -9,9 +9,10 @@ class DeepLinkService {
   Future<bool> openTaobao(String url) async {
     try {
       if (Platform.isIOS) {
+        const taobaoUrlScheme = AppConstants.taobaoScheme;
         final taobaoUrl = url.replaceFirst(
           'https://',
-          AppConstants.taobaoScheme,
+          taobaoUrlScheme,
         );
         final canLaunch = await canLaunchUrl(Uri.parse(taobaoUrl));
         if (canLaunch) {
@@ -21,7 +22,8 @@ class DeepLinkService {
           );
         }
       } else if (Platform.isAndroid) {
-        final intentUrl = 'intent://s.click.taobao.com/#Intent;scheme=https;package=com.taobao.taobao;end';
+        final intentUrl =
+            'intent://s.click.taobao.com/#Intent;scheme=https;package=com.taobao.taobao;end';
         final canLaunch = await canLaunchUrl(Uri.parse(intentUrl));
         if (canLaunch) {
           return await launchUrl(
@@ -30,7 +32,7 @@ class DeepLinkService {
           );
         }
       }
-      
+
       // Fallback to web
       return await launchUrl(
         Uri.parse(url),
@@ -48,7 +50,7 @@ class DeepLinkService {
         'https://',
         AppConstants.jdScheme,
       );
-      
+
       final canLaunch = await canLaunchUrl(Uri.parse(jdUrl));
       if (canLaunch) {
         return await launchUrl(
@@ -56,7 +58,7 @@ class DeepLinkService {
           mode: LaunchMode.externalApplication,
         );
       }
-      
+
       return await launchUrl(
         Uri.parse(url),
         mode: LaunchMode.inAppWebView,
@@ -74,12 +76,12 @@ class DeepLinkService {
       } else if (url.contains('jd.com')) {
         return await openJD(url);
       }
-      
+
       final canLaunch = await canLaunchUrl(Uri.parse(url));
       if (!canLaunch) {
         throw UnknownException(message: '无法打开链接');
       }
-      
+
       return await launchUrl(
         Uri.parse(url),
         mode: LaunchMode.inAppWebView,

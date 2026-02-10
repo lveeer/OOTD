@@ -156,7 +156,8 @@ class _DiscoverPageState extends State<DiscoverPage> {
                           ),
                           SliverToBoxAdapter(
                             child: SizedBox(
-                              height: MediaQuery.of(context).padding.bottom + 80,
+                              height:
+                                  MediaQuery.of(context).padding.bottom + 80,
                             ),
                           ),
                         ],

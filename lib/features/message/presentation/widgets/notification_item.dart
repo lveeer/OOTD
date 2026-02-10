@@ -84,7 +84,7 @@ class NotificationItem extends StatelessWidget {
                       color: notification.isRead
                           ? secondaryLabelColor
                           : labelColor,
-                      ),
+                    ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),

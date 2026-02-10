@@ -17,7 +17,7 @@ class Environment {
 Future<void> configureDependencies({String environment = Environment.prod}) async {
   // 注册常量依赖
   getIt.registerSingleton<String>(
-    AppConstants.baseUrlDev,
+    AppConstants.baseUrlLocal,
     instanceName: 'baseUrl',
   );
   getIt.registerSingleton<String>(

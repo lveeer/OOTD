@@ -34,7 +34,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
   @override
   void initState() {
     super.initState();
-    context.read<PostDetailBloc>().add(PostDetailLoadRequested(postId: widget.postId));
+    context
+        .read<PostDetailBloc>()
+        .add(PostDetailLoadRequested(postId: widget.postId));
   }
 
   @override
@@ -50,7 +52,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
     final isDark = brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      backgroundColor:
+          isDark ? AppColors.darkBackground : AppColors.lightBackground,
       appBar: AppBar(
         title: const Text(
           '帖子详情',
@@ -89,8 +92,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
               message: state.message,
               onRefresh: () {
                 context.read<PostDetailBloc>().add(
-                  PostDetailLoadRequested(postId: widget.postId),
-                );
+                      PostDetailLoadRequested(postId: widget.postId),
+                    );
               },
             );
           }
@@ -137,7 +140,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.55,
       ),
-      color: isDark ? AppColors.darkSecondaryBackground : AppColors.lightSecondaryBackground,
+      color: isDark
+          ? AppColors.darkSecondaryBackground
+          : AppColors.lightSecondaryBackground,
       child: PageView.builder(
         itemCount: state.post.images.length,
         itemBuilder: (context, index) {
@@ -163,9 +168,12 @@ class _PostDetailPageState extends State<PostDetailPage> {
                   left: 0,
                   right: 0,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: isDark ? Colors.black.withOpacity(0.6) : Colors.white.withOpacity(0.8),
+                      color: isDark
+                          ? Colors.black.withOpacity(0.6)
+                          : Colors.white.withOpacity(0.8),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -180,7 +188,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
                           decoration: BoxDecoration(
                             color: i == index
                                 ? (isDark ? Colors.white : Colors.black)
-                                : (isDark ? Colors.white.withOpacity(0.4) : Colors.black.withOpacity(0.3)),
+                                : (isDark
+                                    ? Colors.white.withOpacity(0.4)
+                                    : Colors.black.withOpacity(0.3)),
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -198,8 +208,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
   Widget _buildTag(tag, bool isDark, PostDetailLoaded state) {
     return Positioned(
       left: tag.relativePosition.dx * MediaQuery.of(context).size.width,
-      top: tag.relativePosition.dy *
-          (MediaQuery.of(context).size.height * 0.55),
+      top:
+          tag.relativePosition.dy * (MediaQuery.of(context).size.height * 0.55),
       child: GestureDetector(
         onTap: () {
           // 点击标签显示商品弹窗
@@ -212,7 +222,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
             color: isDark ? Colors.black : Colors.white,
             shape: BoxShape.circle,
             border: Border.all(
-              color: isDark ? Colors.white.withOpacity(0.3) : Colors.black.withOpacity(0.1),
+              color: isDark
+                  ? Colors.white.withOpacity(0.3)
+                  : Colors.black.withOpacity(0.1),
               width: 1.5,
             ),
           ),
@@ -247,7 +259,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
             border: Border(
               top: BorderSide(
-                color: isDark ? AppColors.darkSeparator : AppColors.lightSeparator,
+                color:
+                    isDark ? AppColors.darkSeparator : AppColors.lightSeparator,
                 width: 0.5,
               ),
             ),
@@ -262,8 +275,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
                   width: 32,
                   height: 3,
                   decoration: BoxDecoration(
-                    color: isDark 
-                        ? AppColors.darkTertiaryLabel 
+                    color: isDark
+                        ? AppColors.darkTertiaryLabel
                         : AppColors.lightTertiaryLabel,
                     borderRadius: BorderRadius.circular(2),
                   ),
@@ -287,11 +300,11 @@ class _PostDetailPageState extends State<PostDetailPage> {
                       });
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 32, vertical: 12),
                       decoration: BoxDecoration(
-                        color: isDark 
-                            ? AppColors.darkFill 
-                            : AppColors.lightFill,
+                        color:
+                            isDark ? AppColors.darkFill : AppColors.lightFill,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -299,7 +312,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
-                          color: isDark ? AppColors.darkLabel : AppColors.lightLabel,
+                          color: isDark
+                              ? AppColors.darkLabel
+                              : AppColors.lightLabel,
                         ),
                       ),
                     ),
@@ -344,8 +359,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isDark 
-                      ? Colors.white.withOpacity(0.1) 
+                  color: isDark
+                      ? Colors.white.withOpacity(0.1)
                       : Colors.black.withOpacity(0.08),
                   width: 1,
                 ),
@@ -363,7 +378,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (context) => UserDetailPage(user: state.post.author),
+                    builder: (context) =>
+                        UserDetailPage(user: state.post.author),
                   ),
                 );
               },
@@ -377,7 +393,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
                         style: TextStyle(
                           fontSize: AppConstants.fontSizeM + 1,
                           fontWeight: FontWeight.w600,
-                          color: isDark ? AppColors.darkLabel : AppColors.lightLabel,
+                          color: isDark
+                              ? AppColors.darkLabel
+                              : AppColors.lightLabel,
                           letterSpacing: -0.2,
                         ),
                       ),
@@ -396,7 +414,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
                     '${state.post.author.followersCount} 粉丝 · ${state.post.author.postsCount} 帖子',
                     style: TextStyle(
                       fontSize: AppConstants.fontSizeXS,
-                      color: isDark ? AppColors.darkTertiaryLabel : AppColors.lightTertiaryLabel,
+                      color: isDark
+                          ? AppColors.darkTertiaryLabel
+                          : AppColors.lightTertiaryLabel,
                       letterSpacing: 0.1,
                     ),
                   ),
@@ -408,7 +428,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
           // 关注按钮
           GestureDetector(
             onTap: () {
-              context.read<PostDetailBloc>().add(const PostDetailFollowToggled());
+              context
+                  .read<PostDetailBloc>()
+                  .add(const PostDetailFollowToggled());
             },
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
@@ -464,7 +486,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
                   _isExpanded ? '收起' : '展开全文',
                   style: TextStyle(
                     fontSize: AppConstants.fontSizeS,
-                    color: isDark ? AppColors.darkTertiaryLabel : AppColors.lightTertiaryLabel,
+                    color: isDark
+                        ? AppColors.darkTertiaryLabel
+                        : AppColors.lightTertiaryLabel,
                   ),
                 ),
               ),
@@ -525,11 +549,10 @@ class _PostDetailPageState extends State<PostDetailPage> {
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(
-                  color: isDark 
-                      ? AppColors.darkFill 
-                      : AppColors.lightFill,
+                  color: isDark ? AppColors.darkFill : AppColors.lightFill,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -593,11 +616,10 @@ class _PostDetailPageState extends State<PostDetailPage> {
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(
-                  color: isDark 
-                      ? AppColors.darkFill 
-                      : AppColors.lightFill,
+                  color: isDark ? AppColors.darkFill : AppColors.lightFill,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -615,15 +637,16 @@ class _PostDetailPageState extends State<PostDetailPage> {
           if (state.comments.isEmpty)
             Center(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 56),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 32, vertical: 56),
                 decoration: BoxDecoration(
-                  color: isDark 
-                      ? AppColors.darkSecondaryBackground 
+                  color: isDark
+                      ? AppColors.darkSecondaryBackground
                       : AppColors.lightSecondaryBackground,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: isDark 
-                        ? AppColors.darkSeparator 
+                    color: isDark
+                        ? AppColors.darkSeparator
                         : AppColors.lightSeparator,
                     width: 0.5,
                   ),
@@ -633,8 +656,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
                     Icon(
                       PhosphorIcons.chatTeardropText(),
                       size: 40,
-                      color: isDark 
-                          ? AppColors.darkTertiaryLabel 
+                      color: isDark
+                          ? AppColors.darkTertiaryLabel
                           : AppColors.lightTertiaryLabel,
                     ),
                     const SizedBox(height: 16),
@@ -643,7 +666,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
                       style: TextStyle(
                         fontSize: AppConstants.fontSizeL,
                         fontWeight: FontWeight.w500,
-                        color: isDark ? AppColors.darkLabel : AppColors.lightLabel,
+                        color:
+                            isDark ? AppColors.darkLabel : AppColors.lightLabel,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -651,7 +675,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
                       '快来抢沙发吧～',
                       style: TextStyle(
                         fontSize: AppConstants.fontSizeS,
-                        color: isDark ? AppColors.darkTertiaryLabel : AppColors.lightTertiaryLabel,
+                        color: isDark
+                            ? AppColors.darkTertiaryLabel
+                            : AppColors.lightTertiaryLabel,
                       ),
                     ),
                   ],
@@ -679,14 +705,12 @@ class _PostDetailPageState extends State<PostDetailPage> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark 
-            ? AppColors.darkSecondaryBackground 
+        color: isDark
+            ? AppColors.darkSecondaryBackground
             : AppColors.lightSecondaryBackground,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isDark 
-              ? AppColors.darkSeparator 
-              : AppColors.lightSeparator,
+          color: isDark ? AppColors.darkSeparator : AppColors.lightSeparator,
           width: 0.5,
         ),
       ),
@@ -712,7 +736,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
                       style: TextStyle(
                         fontSize: AppConstants.fontSizeS,
                         fontWeight: FontWeight.w600,
-                        color: isDark ? AppColors.darkLabel : AppColors.lightLabel,
+                        color:
+                            isDark ? AppColors.darkLabel : AppColors.lightLabel,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -720,7 +745,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
                       _formatTime(comment['createdAt']),
                       style: TextStyle(
                         fontSize: AppConstants.fontSizeXS,
-                        color: isDark ? AppColors.darkTertiaryLabel : AppColors.lightTertiaryLabel,
+                        color: isDark
+                            ? AppColors.darkTertiaryLabel
+                            : AppColors.lightTertiaryLabel,
                       ),
                     ),
                   ],
@@ -743,22 +770,24 @@ class _PostDetailPageState extends State<PostDetailPage> {
                     child: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: isDark 
-                            ? AppColors.darkFill 
-                            : AppColors.lightFill,
+                        color:
+                            isDark ? AppColors.darkFill : AppColors.lightFill,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: (comment['replies'] as List).map((reply) {
-                          final replyAuthor = reply['author'] as Map<String, dynamic>;
+                          final replyAuthor =
+                              reply['author'] as Map<String, dynamic>;
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 4),
                             child: RichText(
                               text: TextSpan(
                                 style: TextStyle(
                                   fontSize: AppConstants.fontSizeS,
-                                  color: isDark ? AppColors.darkLabel : AppColors.lightLabel,
+                                  color: isDark
+                                      ? AppColors.darkLabel
+                                      : AppColors.lightLabel,
                                   height: 1.4,
                                 ),
                                 children: [
@@ -766,7 +795,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
                                     text: '${replyAuthor['nickname']} ',
                                     style: TextStyle(
                                       fontWeight: FontWeight.w600,
-                                      color: isDark ? AppColors.darkLabel : AppColors.lightLabel,
+                                      color: isDark
+                                          ? AppColors.darkLabel
+                                          : AppColors.lightLabel,
                                     ),
                                   ),
                                   TextSpan(text: reply['content'] ?? ''),
@@ -796,14 +827,18 @@ class _PostDetailPageState extends State<PostDetailPage> {
                             size: 16,
                             color: comment['isLiked'] == true
                                 ? const Color(0xFFFF2442)
-                                : (isDark ? AppColors.darkTertiaryLabel : AppColors.lightTertiaryLabel),
+                                : (isDark
+                                    ? AppColors.darkTertiaryLabel
+                                    : AppColors.lightTertiaryLabel),
                           ),
                           const SizedBox(width: 4),
                           Text(
                             '${comment['likesCount'] ?? 0}',
                             style: TextStyle(
                               fontSize: AppConstants.fontSizeXS,
-                              color: isDark ? AppColors.darkTertiaryLabel : AppColors.lightTertiaryLabel,
+                              color: isDark
+                                  ? AppColors.darkTertiaryLabel
+                                  : AppColors.lightTertiaryLabel,
                             ),
                           ),
                         ],
@@ -820,14 +855,18 @@ class _PostDetailPageState extends State<PostDetailPage> {
                           Icon(
                             PhosphorIcons.arrowUUpLeft(),
                             size: 16,
-                            color: isDark ? AppColors.darkTertiaryLabel : AppColors.lightTertiaryLabel,
+                            color: isDark
+                                ? AppColors.darkTertiaryLabel
+                                : AppColors.lightTertiaryLabel,
                           ),
                           const SizedBox(width: 4),
                           Text(
                             '回复',
                             style: TextStyle(
                               fontSize: AppConstants.fontSizeXS,
-                              color: isDark ? AppColors.darkTertiaryLabel : AppColors.lightTertiaryLabel,
+                              color: isDark
+                                  ? AppColors.darkTertiaryLabel
+                                  : AppColors.lightTertiaryLabel,
                             ),
                           ),
                         ],
@@ -867,9 +906,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
             child: Container(
               height: 36,
               decoration: BoxDecoration(
-                color: isDark
-                    ? AppColors.darkFill
-                    : AppColors.lightFill,
+                color: isDark ? AppColors.darkFill : AppColors.lightFill,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: TextField(
@@ -882,7 +919,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
                   hintText: '说点什么...',
                   hintStyle: TextStyle(
                     fontSize: 14,
-                    color: isDark ? AppColors.darkTertiaryLabel : AppColors.lightTertiaryLabel,
+                    color: isDark
+                        ? AppColors.darkTertiaryLabel
+                        : AppColors.lightTertiaryLabel,
                   ),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -900,7 +939,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
             icon: state.post.isLiked
                 ? PhosphorIcons.heart(PhosphorIconsStyle.fill)
                 : PhosphorIcons.heart(),
-            color: state.post.isLiked ? const Color(0xFFFF2442) : (isDark ? AppColors.darkLabel : AppColors.lightLabel),
+            color: state.post.isLiked
+                ? const Color(0xFFFF2442)
+                : (isDark ? AppColors.darkLabel : AppColors.lightLabel),
             onTap: () {
               context.read<PostDetailBloc>().add(const PostDetailLikeToggled());
             },
@@ -910,9 +951,13 @@ class _PostDetailPageState extends State<PostDetailPage> {
             icon: state.post.isCollected
                 ? PhosphorIcons.star(PhosphorIconsStyle.fill)
                 : PhosphorIcons.star(),
-            color: state.post.isCollected ? const Color(0xFFFFB800) : (isDark ? AppColors.darkLabel : AppColors.lightLabel),
+            color: state.post.isCollected
+                ? const Color(0xFFFFB800)
+                : (isDark ? AppColors.darkLabel : AppColors.lightLabel),
             onTap: () {
-              context.read<PostDetailBloc>().add(const PostDetailCollectToggled());
+              context
+                  .read<PostDetailBloc>()
+                  .add(const PostDetailCollectToggled());
             },
           ),
           // 分享按钮
@@ -920,7 +965,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
             icon: PhosphorIcons.shareNetwork(),
             color: isDark ? AppColors.darkLabel : AppColors.lightLabel,
             onTap: () {
-              context.read<PostDetailBloc>().add(const PostDetailShareRequested());
+              context
+                  .read<PostDetailBloc>()
+                  .add(const PostDetailShareRequested());
             },
           ),
         ],

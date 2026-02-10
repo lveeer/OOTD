@@ -40,7 +40,9 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize {
-    double height = largeTitle ? 96 : 56;
+    final contentHeight = largeTitle ? 72.0 : 40.0;
+    final verticalPadding = largeTitle ? 12.0 : 8.0;
+    double height = 24.0 + contentHeight + verticalPadding; // 24 是默认顶部安全区域
     if (bottom != null) {
       height += bottom!.preferredSize.height;
     }
@@ -57,7 +59,13 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
         ? AppColors.glassBorderLight
         : AppColors.glassBorderDark;
 
+    final topPadding = MediaQuery.of(context).padding.top;
+    final contentHeight = largeTitle ? 72.0 : 40.0;
+    final verticalPadding = largeTitle ? 12.0 : 8.0;
+    final totalHeight = topPadding + contentHeight + verticalPadding + (bottom?.preferredSize.height ?? 0);
+
     return Container(
+      height: totalHeight,
       decoration: BoxDecoration(
         color: glassColor,
         border: Border(
@@ -66,16 +74,18 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
             width: 0.5,
           ),
         ),
-        // 移除阴影，保持扁平
         boxShadow: [],
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Stack(
         children: [
-          // 主应用栏
           _buildAppBar(context, fgColor),
-          // 底部组件（如 TabBar）
-          if (bottom != null) bottom!,
+          if (bottom != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: bottom!,
+            ),
         ],
       ),
     );
@@ -84,15 +94,17 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget _buildAppBar(BuildContext context, Color fgColor) {
     final theme = Theme.of(context);
     final hasBack = Navigator.of(context).canPop();
+    final verticalPadding = largeTitle ? 12.0 : 8.0;
 
-    return SafeArea(
-      bottom: false,
-      child: Container(
-        height: largeTitle ? 96 : 56,
-        padding: EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: largeTitle ? 12 : 8,
-        ),
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 16,
+        right: 16,
+        top: MediaQuery.of(context).padding.top,
+        bottom: verticalPadding,
+      ),
+      child: SizedBox(
+        height: largeTitle ? 72.0 : 40.0,
         child: Row(
           children: [
             // 左侧按钮
@@ -106,24 +118,27 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
                   (title != null
                       ? Text(
                           title!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: fgColor,
-                            fontSize: largeTitle
-                                ? 20 // 一级标题 18-20px
-                                : 18,
-                            fontWeight: FontWeight.w700, // Bold
+                            fontSize: largeTitle ? 20 : 18,
+                            fontWeight: FontWeight.w700,
                             letterSpacing: -0.5,
                           ),
-                          textAlign: centerTitle ? TextAlign.center : TextAlign.start,
+                          textAlign:
+                              centerTitle ? TextAlign.center : TextAlign.start,
                         )
                       : const SizedBox()),
             ),
             // 右侧操作按钮
-            if (actions != null) ...[
-              const SizedBox(width: 8),
-              ...actions!,
-            ] else
-              const SizedBox(width: 48), // 平衡布局
+            if (actions != null)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: actions!,
+              )
+            else
+              const SizedBox(width: 40), // 平衡布局
           ],
         ),
       ),
@@ -131,25 +146,26 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   Widget _buildBackButton(BuildContext context, Color fgColor) {
-    return IconButton(
-      icon: const Icon(Icons.arrow_back_ios_rounded, size: 20),
-      color: fgColor,
-      onPressed: () {
-        if (enableHapticFeedback) {
-          AppTheme.lightImpact();
-        }
-        if (onLeadingTap != null) {
-          onLeadingTap!();
-        } else {
-          Navigator.of(context).pop();
-        }
-      },
-      splashColor: fgColor.withOpacity(0.1),
-      highlightColor: fgColor.withOpacity(0.05),
-      padding: const EdgeInsets.all(8),
-      constraints: const BoxConstraints(
-        minWidth: 48,
-        minHeight: 48,
+    return SizedBox(
+      width: 40,
+      height: 40,
+      child: IconButton(
+        icon: const Icon(Icons.arrow_back_ios_rounded, size: 20),
+        color: fgColor,
+        onPressed: () {
+          if (enableHapticFeedback) {
+            AppTheme.lightImpact();
+          }
+          if (onLeadingTap != null) {
+            onLeadingTap!();
+          } else {
+            Navigator.of(context).pop();
+          }
+        },
+        splashColor: fgColor.withOpacity(0.1),
+        highlightColor: fgColor.withOpacity(0.05),
+        padding: EdgeInsets.zero,
+        iconSize: 20,
       ),
     );
   }
@@ -157,7 +173,8 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
 
 /// iOS HIG 风格大标题应用栏
 /// 用于页面顶部的大标题展示
-class GlassLargeTitleAppBar extends StatelessWidget implements PreferredSizeWidget {
+class GlassLargeTitleAppBar extends StatelessWidget
+    implements PreferredSizeWidget {
   final String title;
   final Widget? titleWidget;
   final List<Widget>? actions;
@@ -209,7 +226,8 @@ class GlassLargeTitleAppBar extends StatelessWidget implements PreferredSizeWidg
 
 /// iOS HIG 风格透明应用栏
 /// 用于需要完全透明的场景（如图片详情页）
-class GlassTransparentAppBar extends StatelessWidget implements PreferredSizeWidget {
+class GlassTransparentAppBar extends StatelessWidget
+    implements PreferredSizeWidget {
   final String? title;
   final Widget? titleWidget;
   final List<Widget>? actions;

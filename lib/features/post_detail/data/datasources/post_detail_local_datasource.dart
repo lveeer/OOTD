@@ -167,17 +167,19 @@ class PostDetailLocalDataSource {
         'isLiked': comment.isLiked,
         'replyToUserId': comment.replyToUserId,
         'replyToUserName': comment.replyToUserName,
-        'replies': comment.replies?.map((r) => {
-          'id': r.id,
-          'postId': r.postId,
-          'author': r.author,
-          'content': r.content,
-          'likesCount': r.likesCount,
-          'isLiked': r.isLiked,
-          'replyToUserId': r.replyToUserId,
-          'replyToUserName': r.replyToUserName,
-          'createdAt': r.createdAt,
-        }).toList(),
+        'replies': comment.replies
+            ?.map((r) => {
+                  'id': r.id,
+                  'postId': r.postId,
+                  'author': r.author,
+                  'content': r.content,
+                  'likesCount': r.likesCount,
+                  'isLiked': r.isLiked,
+                  'replyToUserId': r.replyToUserId,
+                  'replyToUserName': r.replyToUserName,
+                  'createdAt': r.createdAt,
+                })
+            .toList(),
         'createdAt': comment.createdAt,
       };
     }).toList();

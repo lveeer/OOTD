@@ -84,3 +84,10 @@ class PermissionDeniedFailure extends Failure {
     required String message,
   }) : super(message: message);
 }
+
+/// 未实现错误
+class NotImplementedFailure extends Failure {
+  const NotImplementedFailure({
+    required String message,
+  }) : super(message: message);
+}

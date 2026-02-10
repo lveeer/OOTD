@@ -34,9 +34,8 @@ class MessageBubble extends StatelessWidget {
           bottom: 4,
         ),
         child: Column(
-          crossAxisAlignment: isCurrentUser
-              ? CrossAxisAlignment.end
-              : CrossAxisAlignment.start,
+          crossAxisAlignment:
+              isCurrentUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
             // 消息内容
             _buildMessageContent(context, brightness),
@@ -83,9 +82,8 @@ class MessageBubble extends StatelessWidget {
 
   Widget _buildTextBubble(BuildContext context, Brightness brightness) {
     final labelColor = AppColors.labelColor(brightness);
-    final backgroundColor = isCurrentUser
-        ? AppColors.accent
-        : AppColors.fillColor(brightness);
+    final backgroundColor =
+        isCurrentUser ? AppColors.accent : AppColors.fillColor(brightness);
     final textColor = isCurrentUser ? Colors.white : labelColor;
 
     return Container(

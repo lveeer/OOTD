@@ -9,12 +9,12 @@ import 'app_colors.dart';
 class AppTheme {
   // ==================== 极简风格圆角 ====================
   static const double squircleRadius = 4.0; // 小圆角，避免游戏感
-  static const double cardRadius = 8.0;      // 卡片圆角 4-8px
-  static const double buttonRadius = 4.0;    // 方正硬朗或胶囊状
+  static const double cardRadius = 8.0; // 卡片圆角 4-8px
+  static const double buttonRadius = 4.0; // 方正硬朗或胶囊状
   static const double inputRadius = 4.0;
 
   // ==================== 极简风格动画时长 ====================
-  static const Duration fastAnimation = Duration(milliseconds: 150);  // 更快，减少干扰
+  static const Duration fastAnimation = Duration(milliseconds: 150); // 更快，减少干扰
   static const Duration normalAnimation = Duration(milliseconds: 200);
   static const Duration slowAnimation = Duration(milliseconds: 250);
 
@@ -40,10 +40,10 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      
+
       // 极简白灰颜色方案
       colorScheme: ColorScheme.light(
-        primary: AppColors.accent,        // 黑色作为主色
+        primary: AppColors.accent, // 黑色作为主色
         secondary: AppColors.textPrimary, // 深灰作为辅助色
         surface: AppColors.lightSecondaryBackground,
         error: AppColors.errorLight,
@@ -52,9 +52,9 @@ class AppTheme {
         onSurface: AppColors.lightLabel,
         onError: Colors.white,
       ),
-      
+
       scaffoldBackgroundColor: AppColors.lightBackground,
-      
+
       // 极简风格应用栏
       appBarTheme: const AppBarTheme(
         elevation: 0,
@@ -74,7 +74,7 @@ class AppTheme {
         ),
         systemOverlayStyle: SystemUiOverlayStyle.dark,
       ),
-      
+
       // 极简风格卡片（扁平，无阴影）
       cardTheme: CardTheme(
         elevation: 0,
@@ -85,14 +85,14 @@ class AppTheme {
         color: AppColors.lightSecondaryBackground,
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),
-      
+
       // 极简风格按钮（黑底白字/白底黑框）
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           elevation: 0,
           shadowColor: Colors.transparent,
           backgroundColor: AppColors.accent, // 黑底
-          foregroundColor: Colors.white,     // 白字
+          foregroundColor: Colors.white, // 白字
           disabledBackgroundColor: AppColors.lightTertiaryFill,
           disabledForegroundColor: AppColors.lightTertiaryLabel,
           padding: const EdgeInsets.symmetric(
@@ -119,7 +119,7 @@ class AppTheme {
           }),
         ),
       ),
-      
+
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.lightLabel, // 黑色文字
@@ -135,7 +135,7 @@ class AppTheme {
           ),
         ),
       ),
-      
+
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.lightLabel, // 黑色文字
@@ -158,7 +158,7 @@ class AppTheme {
           ),
         ),
       ),
-      
+
       // 极简风格输入框（浅灰底，无边框）
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -205,7 +205,7 @@ class AppTheme {
           fontSize: AppConstants.fontSizeM,
         ),
       ),
-      
+
       // 极简风格文本主题（杂志质感）
       textTheme: TextTheme(
         displayLarge: const TextStyle(
@@ -272,7 +272,7 @@ class AppTheme {
         displayColor: AppColors.lightLabel,
         bodyColor: AppColors.lightLabel,
       ),
-      
+
       // 极简风格底部导航栏（线性图标，选中变实心黑）
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         elevation: 0,
@@ -290,7 +290,7 @@ class AppTheme {
         ),
         showUnselectedLabels: true,
       ),
-      
+
       // 极简风格浮动按钮（黑色）
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         elevation: 0,
@@ -301,7 +301,7 @@ class AppTheme {
         ),
         iconSize: 24,
       ),
-      
+
       // iOS 风格标签
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.lightFill,
@@ -317,20 +317,20 @@ class AppTheme {
         ),
         side: BorderSide.none,
       ),
-      
+
       // iOS 风格分割线
       dividerTheme: const DividerThemeData(
         thickness: 0.5,
         color: AppColors.lightSeparator,
         space: 1,
       ),
-      
+
       // iOS 风格图标
       iconTheme: const IconThemeData(
         color: AppColors.lightLabel,
         size: 24,
       ),
-      
+
       // iOS 风格列表瓦片
       listTileTheme: ListTileThemeData(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -338,7 +338,7 @@ class AppTheme {
           borderRadius: BorderRadius.circular(10),
         ),
       ),
-      
+
       // iOS 风格对话框
       dialogTheme: DialogTheme(
         elevation: 0,
@@ -356,7 +356,7 @@ class AppTheme {
           color: AppColors.lightLabel,
         ),
       ),
-      
+
       // iOS 风格底部弹窗
       bottomSheetTheme: const BottomSheetThemeData(
         elevation: 0,
@@ -366,14 +366,14 @@ class AppTheme {
         ),
         modalBackgroundColor: AppColors.lightSecondaryBackground,
       ),
-      
+
       // iOS 风格进度指示器
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: AppColors.accent, // 黑色
         linearTrackColor: AppColors.lightFill,
         circularTrackColor: AppColors.lightFill,
       ),
-      
+
       // iOS 风格滑块
       sliderTheme: SliderThemeData(
         activeTrackColor: AppColors.accent, // 黑色
@@ -384,7 +384,7 @@ class AppTheme {
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
       ),
-      
+
       // iOS 风格开关
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
@@ -409,10 +409,10 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      
+
       // 极简黑灰颜色方案
       colorScheme: ColorScheme.dark(
-        primary: AppColors.accent,        // 黑色作为主色
+        primary: AppColors.accent, // 黑色作为主色
         secondary: AppColors.textPrimary, // 深灰作为辅助色
         surface: AppColors.darkSecondaryBackground,
         error: AppColors.errorDark,
@@ -421,9 +421,9 @@ class AppTheme {
         onSurface: AppColors.darkLabel,
         onError: Colors.white,
       ),
-      
+
       scaffoldBackgroundColor: AppColors.darkBackground,
-      
+
       // 极简风格应用栏
       appBarTheme: const AppBarTheme(
         elevation: 0,
@@ -443,7 +443,7 @@ class AppTheme {
         ),
         systemOverlayStyle: SystemUiOverlayStyle.light,
       ),
-      
+
       // 极简风格卡片（扁平，无阴影）
       cardTheme: CardTheme(
         elevation: 0,
@@ -454,14 +454,14 @@ class AppTheme {
         color: AppColors.darkSecondaryBackground,
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),
-      
+
       // 极简风格按钮（黑底白字/白底黑框）
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           elevation: 0,
           shadowColor: Colors.transparent,
           backgroundColor: AppColors.accent, // 黑底
-          foregroundColor: Colors.white,     // 白字
+          foregroundColor: Colors.white, // 白字
           disabledBackgroundColor: AppColors.darkTertiaryFill,
           disabledForegroundColor: AppColors.darkTertiaryLabel,
           padding: const EdgeInsets.symmetric(
@@ -488,7 +488,7 @@ class AppTheme {
           }),
         ),
       ),
-      
+
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.darkLabel, // 白色文字
@@ -504,7 +504,7 @@ class AppTheme {
           ),
         ),
       ),
-      
+
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.darkLabel, // 白色文字
@@ -527,7 +527,7 @@ class AppTheme {
           ),
         ),
       ),
-      
+
       // 极简风格输入框（浅灰底，无边框）
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -574,7 +574,7 @@ class AppTheme {
           fontSize: AppConstants.fontSizeM,
         ),
       ),
-      
+
       // 极简风格文本主题（杂志质感）
       textTheme: TextTheme(
         displayLarge: const TextStyle(
@@ -641,7 +641,7 @@ class AppTheme {
         displayColor: AppColors.darkLabel,
         bodyColor: AppColors.darkLabel,
       ),
-      
+
       // 极简风格底部导航栏（线性图标，选中变实心白）
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         elevation: 0,
@@ -659,7 +659,7 @@ class AppTheme {
         ),
         showUnselectedLabels: true,
       ),
-      
+
       // 极简风格浮动按钮（黑色）
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         elevation: 0,
@@ -670,7 +670,7 @@ class AppTheme {
         ),
         iconSize: 24,
       ),
-      
+
       // iOS 风格标签
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.darkFill,
@@ -686,20 +686,20 @@ class AppTheme {
         ),
         side: BorderSide.none,
       ),
-      
+
       // iOS 风格分割线
       dividerTheme: const DividerThemeData(
         thickness: 0.5,
         color: AppColors.darkSeparator,
         space: 1,
       ),
-      
+
       // iOS 风格图标
       iconTheme: const IconThemeData(
         color: AppColors.darkLabel,
         size: 24,
       ),
-      
+
       // iOS 风格列表瓦片
       listTileTheme: ListTileThemeData(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -707,7 +707,7 @@ class AppTheme {
           borderRadius: BorderRadius.circular(10),
         ),
       ),
-      
+
       // iOS 风格对话框
       dialogTheme: DialogTheme(
         elevation: 0,
@@ -725,7 +725,7 @@ class AppTheme {
           color: AppColors.darkLabel,
         ),
       ),
-      
+
       // iOS 风格底部弹窗
       bottomSheetTheme: const BottomSheetThemeData(
         elevation: 0,
@@ -735,14 +735,14 @@ class AppTheme {
         ),
         modalBackgroundColor: AppColors.darkSecondaryBackground,
       ),
-      
+
       // iOS 风格进度指示器
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: AppColors.accent, // 黑色
         linearTrackColor: AppColors.darkFill,
         circularTrackColor: AppColors.darkFill,
       ),
-      
+
       // iOS 风格滑块
       sliderTheme: SliderThemeData(
         activeTrackColor: AppColors.accent, // 黑色
@@ -753,7 +753,7 @@ class AppTheme {
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
       ),
-      
+
       // iOS 风格开关
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {

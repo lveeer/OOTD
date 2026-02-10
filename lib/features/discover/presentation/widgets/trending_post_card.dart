@@ -69,7 +69,8 @@ class TrendingPostCard extends StatelessWidget {
                   Row(
                     children: [
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(AppConstants.radiusS),
+                        borderRadius:
+                            BorderRadius.circular(AppConstants.radiusS),
                         child: Image.network(
                           post.author.avatar,
                           width: 16,
@@ -79,7 +80,8 @@ class TrendingPostCard extends StatelessWidget {
                             return Container(
                               width: 16,
                               height: 16,
-                              color: AppColors.secondaryBackgroundColor(brightness),
+                              color: AppColors.secondaryBackgroundColor(
+                                  brightness),
                             );
                           },
                         ),

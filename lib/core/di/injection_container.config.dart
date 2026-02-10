@@ -10,10 +10,11 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:injectable/injectable.dart' as _i526;
+import 'package:ootd/core/network/api_service.dart' as _i706;
 import 'package:ootd/core/network/dio_client.dart' as _i557;
 import 'package:ootd/core/storage/secure_storage_helper.dart' as _i887;
-import 'package:ootd/features/auth/data/datasources/auth_remote_datasource.dart'
-    as _i311;
+import 'package:ootd/features/auth/data/datasources/auth_remote_data_source.dart'
+    as _i2;
 import 'package:ootd/features/auth/data/datasources/auth_remote_datasource_mock.dart'
     as _i136;
 import 'package:ootd/features/auth/data/repositories/auth_repository_impl.dart'
@@ -21,10 +22,37 @@ import 'package:ootd/features/auth/data/repositories/auth_repository_impl.dart'
 import 'package:ootd/features/auth/domain/repositories/auth_repository.dart'
     as _i247;
 import 'package:ootd/features/auth/domain/usecases/login_usecase.dart' as _i244;
+import 'package:ootd/features/auth/domain/usecases/logout_usecase.dart'
+    as _i415;
+import 'package:ootd/features/auth/domain/usecases/refresh_token_usecase.dart'
+    as _i984;
+import 'package:ootd/features/auth/domain/usecases/register_usecase.dart'
+    as _i294;
 import 'package:ootd/features/auth/domain/usecases/send_sms_code_usecase.dart'
     as _i784;
+import 'package:ootd/features/auth/domain/usecases/verify_sms_code_usecase.dart'
+    as _i304;
+import 'package:ootd/features/discover/data/datasources/discover_remote_data_source.dart'
+    as _i600;
+import 'package:ootd/features/discover/data/repositories/discover_repository_impl.dart'
+    as _i840;
+import 'package:ootd/features/discover/domain/repositories/discover_repository.dart'
+    as _i746;
+import 'package:ootd/features/discover/presentation/blocs/discover_bloc.dart'
+    as _i156;
+import 'package:ootd/features/feed/data/datasources/feed_remote_data_source.dart'
+    as _i343;
+import 'package:ootd/features/feed/data/repositories/feed_repository_impl.dart'
+    as _i320;
+import 'package:ootd/features/feed/domain/repositories/feed_repository.dart'
+    as _i699;
+import 'package:ootd/features/feed/domain/usecases/get_feed_usecase.dart'
+    as _i366;
+import 'package:ootd/features/feed/presentation/blocs/feed_bloc.dart' as _i780;
 import 'package:ootd/features/message/data/datasources/message_local_datasource.dart'
     as _i499;
+import 'package:ootd/features/message/data/datasources/message_remote_data_source.dart'
+    as _i64;
 import 'package:ootd/features/message/data/repositories/message_repository_impl.dart'
     as _i683;
 import 'package:ootd/features/message/domain/repositories/message_repository.dart'
@@ -45,10 +73,68 @@ import 'package:ootd/features/message/domain/usecases/send_message.dart'
     as _i707;
 import 'package:ootd/features/message/presentation/blocs/chat_bloc.dart'
     as _i285;
+import 'package:ootd/features/post_detail/data/datasources/post_remote_data_source.dart'
+    as _i889;
+import 'package:ootd/features/post_detail/data/repositories/post_detail_repository_impl.dart'
+    as _i955;
+import 'package:ootd/features/post_detail/domain/repositories/post_detail_repository.dart'
+    as _i728;
+import 'package:ootd/features/post_detail/domain/usecases/collect_post.dart'
+    as _i497;
+import 'package:ootd/features/post_detail/domain/usecases/follow_user.dart'
+    as _i996;
+import 'package:ootd/features/post_detail/domain/usecases/get_post_detail.dart'
+    as _i93;
+import 'package:ootd/features/post_detail/domain/usecases/like_post.dart'
+    as _i897;
+import 'package:ootd/features/post_detail/domain/usecases/uncollect_post.dart'
+    as _i1045;
+import 'package:ootd/features/post_detail/domain/usecases/unfollow_user.dart'
+    as _i531;
+import 'package:ootd/features/post_detail/domain/usecases/unlike_post.dart'
+    as _i150;
+import 'package:ootd/features/post_editor/data/datasources/draft_remote_data_source.dart'
+    as _i85;
+import 'package:ootd/features/post_editor/data/datasources/post_remote_data_source.dart'
+    as _i382;
+import 'package:ootd/features/post_editor/data/repositories/post_editor_repository_impl.dart'
+    as _i140;
+import 'package:ootd/features/post_editor/domain/repositories/post_editor_repository.dart'
+    as _i706;
+import 'package:ootd/features/post_editor/presentation/blocs/post_editor_bloc.dart'
+    as _i1006;
+import 'package:ootd/features/product_detail/data/datasources/category_remote_data_source.dart'
+    as _i278;
+import 'package:ootd/features/product_detail/data/datasources/product_remote_data_source.dart'
+    as _i915;
+import 'package:ootd/features/user_profile/data/datasources/user_remote_data_source.dart'
+    as _i261;
+import 'package:ootd/features/user_profile/data/repositories/user_repository_impl.dart'
+    as _i24;
+import 'package:ootd/features/user_profile/domain/repositories/user_repository.dart'
+    as _i838;
+import 'package:ootd/features/user_profile/domain/usecases/update_profile_usecase.dart'
+    as _i360;
+import 'package:ootd/features/user_profile/domain/usecases/upload_avatar_usecase.dart'
+    as _i93;
+import 'package:ootd/features/user_profile/domain/usecases/upload_background_usecase.dart'
+    as _i943;
+import 'package:ootd/features/wallet/data/datasources/analytics_remote_data_source.dart'
+    as _i95;
+import 'package:ootd/features/wallet/data/datasources/wallet_remote_data_source.dart'
+    as _i80;
+import 'package:ootd/features/wallet/data/repositories/wallet_repository_impl.dart'
+    as _i395;
+import 'package:ootd/features/wallet/domain/repositories/wallet_repository.dart'
+    as _i539;
+import 'package:ootd/features/wallet/domain/usecases/get_wallet_usecase.dart'
+    as _i346;
+import 'package:ootd/features/wallet/presentation/blocs/wallet_bloc.dart'
+    as _i546;
+import 'package:ootd/shared/services/upload_service.dart' as _i81;
 
 const String _mock = 'mock';
 const String _prod = 'prod';
-const String _dev = 'dev';
 
 extension GetItInjectableX on _i174.GetIt {
 // initializes the registration of main-scope dependencies inside of GetIt
@@ -61,19 +147,17 @@ extension GetItInjectableX on _i174.GetIt {
       environment,
       environmentFilter,
     );
+    gh.factory<_i64.MessageRemoteDataSource>(
+        () => _i64.MessageRemoteDataSource());
     gh.singleton<_i887.SecureStorageHelper>(() => _i887.SecureStorageHelper());
     gh.factory<_i499.MessageLocalDataSource>(
         () => _i499.MessageLocalDataSourceImpl());
     gh.factory<_i27.MessageRepository>(() => _i683.MessageRepositoryImpl(
         localDataSource: gh<_i499.MessageLocalDataSource>()));
-    gh.factory<_i311.AuthRemoteDataSource>(
+    gh.factory<_i2.AuthRemoteDataSource>(
       () => _i136.AuthRemoteDataSourceMock(),
       registerFor: {_mock},
     );
-    gh.factory<_i247.AuthRepository>(() => _i701.AuthRepositoryImpl(
-          remoteDataSource: gh<_i311.AuthRemoteDataSource>(),
-          secureStorage: gh<_i887.SecureStorageHelper>(),
-        ));
     gh.factory<_i1061.MarkNotificationAsRead>(
         () => _i1061.MarkNotificationAsRead(gh<_i27.MessageRepository>()));
     gh.factory<_i439.GetMessages>(
@@ -88,26 +172,127 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i328.GetNotifications(gh<_i27.MessageRepository>()));
     gh.factory<_i1043.MarkAsRead>(
         () => _i1043.MarkAsRead(gh<_i27.MessageRepository>()));
-    gh.factory<_i557.DioClient>(() => _i557.DioClient(
+    gh.singleton<_i557.DioClient>(() => _i557.DioClient(
           gh<String>(instanceName: 'baseUrl'),
           gh<String>(instanceName: 'authToken'),
+          gh<_i887.SecureStorageHelper>(),
         ));
     gh.factory<_i285.ChatBloc>(() => _i285.ChatBloc(
           getMessages: gh<_i439.GetMessages>(),
           sendMessage: gh<_i707.SendMessage>(),
           markMessagesAsRead: gh<_i781.MarkMessagesAsRead>(),
         ));
+    gh.factory<_i706.ApiService>(() => _i706.ApiService(gh<_i557.DioClient>()));
+    gh.factory<_i247.AuthRepository>(() => _i701.AuthRepositoryImpl(
+          remoteDataSource: gh<_i2.AuthRemoteDataSource>(),
+          secureStorage: gh<_i887.SecureStorageHelper>(),
+          dioClient: gh<_i557.DioClient>(),
+        ));
+    gh.factory<_i2.AuthRemoteDataSource>(
+      () => _i2.AuthRemoteDataSource(gh<_i706.ApiService>()),
+      registerFor: {_prod},
+    );
+    gh.factory<_i415.LogoutUseCase>(
+        () => _i415.LogoutUseCase(gh<_i247.AuthRepository>()));
+    gh.factory<_i984.RefreshTokenUseCase>(
+        () => _i984.RefreshTokenUseCase(gh<_i247.AuthRepository>()));
+    gh.factory<_i304.VerifySmsCodeUseCase>(
+        () => _i304.VerifySmsCodeUseCase(gh<_i247.AuthRepository>()));
+    gh.factory<_i81.UploadService>(
+        () => _i81.UploadService(gh<_i706.ApiService>()));
+    gh.factory<_i261.UserRemoteDataSource>(
+        () => _i261.UserRemoteDataSource(gh<_i706.ApiService>()));
+    gh.factory<_i889.PostRemoteDataSource>(
+        () => _i889.PostRemoteDataSource(gh<_i706.ApiService>()));
+    gh.factory<_i85.DraftRemoteDataSource>(
+        () => _i85.DraftRemoteDataSource(gh<_i706.ApiService>()));
+    gh.factory<_i80.WalletRemoteDataSource>(
+        () => _i80.WalletRemoteDataSource(gh<_i706.ApiService>()));
+    gh.factory<_i95.AnalyticsRemoteDataSource>(
+        () => _i95.AnalyticsRemoteDataSource(gh<_i706.ApiService>()));
+    gh.factory<_i915.ProductRemoteDataSource>(
+        () => _i915.ProductRemoteDataSource(gh<_i706.ApiService>()));
+    gh.factory<_i278.CategoryRemoteDataSource>(
+        () => _i278.CategoryRemoteDataSource(gh<_i706.ApiService>()));
+    gh.factory<_i343.FeedRemoteDataSource>(
+        () => _i343.FeedRemoteDataSource(gh<_i706.ApiService>()));
+    gh.factory<_i382.PostEditorRemoteDataSource>(
+        () => _i382.PostEditorRemoteDataSource(gh<_i706.ApiService>()));
+    gh.factory<_i600.DiscoverRemoteDataSource>(
+        () => _i600.DiscoverRemoteDataSource(gh<_i706.ApiService>()));
+    gh.factory<_i746.DiscoverRepository>(() =>
+        _i840.DiscoverRepositoryImpl(gh<_i600.DiscoverRemoteDataSource>()));
     gh.factory<_i784.SendSmsCodeUseCase>(
         () => _i784.SendSmsCodeUseCase(gh<_i247.AuthRepository>()));
+    gh.factory<_i294.RegisterUseCase>(
+        () => _i294.RegisterUseCase(gh<_i247.AuthRepository>()));
     gh.factory<_i244.LoginUseCase>(
         () => _i244.LoginUseCase(gh<_i247.AuthRepository>()));
-    gh.factory<_i311.AuthRemoteDataSource>(
-      () => _i311.AuthRemoteDataSourceImpl(dioClient: gh<_i557.DioClient>()),
-      registerFor: {
-        _prod,
-        _dev,
-      },
-    );
+    gh.factory<_i539.WalletRepository>(() => _i395.WalletRepositoryImpl(
+          walletRemoteDataSource: gh<_i80.WalletRemoteDataSource>(),
+          analyticsRemoteDataSource: gh<_i95.AnalyticsRemoteDataSource>(),
+        ));
+    gh.factory<_i706.PostEditorRepository>(() => _i140.PostEditorRepositoryImpl(
+          draftDataSource: gh<_i85.DraftRemoteDataSource>(),
+          postDataSource: gh<_i382.PostEditorRemoteDataSource>(),
+          uploadService: gh<_i81.UploadService>(),
+        ));
+    gh.factory<_i728.PostDetailRepository>(
+        () => _i955.PostDetailRepositoryImpl(gh<_i889.PostRemoteDataSource>()));
+    gh.factory<_i699.FeedRepository>(
+        () => _i320.FeedRepositoryImpl(gh<_i343.FeedRemoteDataSource>()));
+    gh.factory<_i838.UserRepository>(() => _i24.UserRepositoryImpl(
+          remoteDataSource: gh<_i261.UserRemoteDataSource>(),
+          apiService: gh<_i706.ApiService>(),
+          uploadService: gh<_i81.UploadService>(),
+        ));
+    gh.factory<_i360.UpdateProfileUseCase>(
+        () => _i360.UpdateProfileUseCase(gh<_i838.UserRepository>()));
+    gh.factory<_i93.UploadAvatarUseCase>(
+        () => _i93.UploadAvatarUseCase(gh<_i838.UserRepository>()));
+    gh.factory<_i943.UploadBackgroundUseCase>(
+        () => _i943.UploadBackgroundUseCase(gh<_i838.UserRepository>()));
+    gh.factory<_i531.UnfollowUser>(
+        () => _i531.UnfollowUser(gh<_i728.PostDetailRepository>()));
+    gh.factory<_i150.UnlikePost>(
+        () => _i150.UnlikePost(gh<_i728.PostDetailRepository>()));
+    gh.factory<_i1045.UncollectPost>(
+        () => _i1045.UncollectPost(gh<_i728.PostDetailRepository>()));
+    gh.factory<_i93.GetPostDetail>(
+        () => _i93.GetPostDetail(gh<_i728.PostDetailRepository>()));
+    gh.factory<_i897.LikePost>(
+        () => _i897.LikePost(gh<_i728.PostDetailRepository>()));
+    gh.factory<_i996.FollowUser>(
+        () => _i996.FollowUser(gh<_i728.PostDetailRepository>()));
+    gh.factory<_i497.CollectPost>(
+        () => _i497.CollectPost(gh<_i728.PostDetailRepository>()));
+    gh.factory<_i156.DiscoverBloc>(
+        () => _i156.DiscoverBloc(gh<_i746.DiscoverRepository>()));
+    gh.factory<_i1006.PostEditorBloc>(
+        () => _i1006.PostEditorBloc(gh<_i706.PostEditorRepository>()));
+    gh.factory<_i366.GetFeedUseCase>(
+        () => _i366.GetFeedUseCase(gh<_i699.FeedRepository>()));
+    gh.factory<_i780.FeedBloc>(() => _i780.FeedBloc(
+          getFeedUseCase: gh<_i366.GetFeedUseCase>(),
+          feedRepository: gh<_i699.FeedRepository>(),
+        ));
+    gh.factory<_i346.GetWalletUseCase>(
+        () => _i346.GetWalletUseCase(gh<_i539.WalletRepository>()));
+    gh.factory<_i346.GetCommissionsUseCase>(
+        () => _i346.GetCommissionsUseCase(gh<_i539.WalletRepository>()));
+    gh.factory<_i346.GetWithdrawalsUseCase>(
+        () => _i346.GetWithdrawalsUseCase(gh<_i539.WalletRepository>()));
+    gh.factory<_i346.WithdrawUseCase>(
+        () => _i346.WithdrawUseCase(gh<_i539.WalletRepository>()));
+    gh.factory<_i346.GetGmvTrendUseCase>(
+        () => _i346.GetGmvTrendUseCase(gh<_i539.WalletRepository>()));
+    gh.factory<_i546.WalletBloc>(() => _i546.WalletBloc(
+          getWalletUseCase: gh<_i346.GetWalletUseCase>(),
+          getCommissionsUseCase: gh<_i346.GetCommissionsUseCase>(),
+          getWithdrawalsUseCase: gh<_i346.GetWithdrawalsUseCase>(),
+          withdrawUseCase: gh<_i346.WithdrawUseCase>(),
+          getGmvTrendUseCase: gh<_i346.GetGmvTrendUseCase>(),
+        ));
     return this;
   }
 }

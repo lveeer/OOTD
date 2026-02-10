@@ -87,7 +87,8 @@ class _UserDetailPageState extends State<UserDetailPage> {
           ),
           child: CircleAvatar(
             radius: 50,
-            backgroundImage: CachedNetworkImageProvider(widget.user.avatar ?? ''),
+            backgroundImage:
+                CachedNetworkImageProvider(widget.user.avatar ?? ''),
             backgroundColor: AppColors.grey100,
           ),
         ),
@@ -165,7 +166,8 @@ class _UserDetailPageState extends State<UserDetailPage> {
               ),
               child: CircleAvatar(
                 radius: 50,
-                backgroundImage: CachedNetworkImageProvider(widget.user.avatar ?? ''),
+                backgroundImage:
+                    CachedNetworkImageProvider(widget.user.avatar ?? ''),
                 backgroundColor: AppColors.grey100,
               ),
             ),
@@ -286,7 +288,8 @@ class _UserDetailPageState extends State<UserDetailPage> {
             child: ElevatedButton.icon(
               onPressed: _toggleFollow,
               style: ElevatedButton.styleFrom(
-                backgroundColor: _isFollowing ? Colors.grey[300] : AppColors.accent,
+                backgroundColor:
+                    _isFollowing ? Colors.grey[300] : AppColors.accent,
                 foregroundColor: _isFollowing ? Colors.black : Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 minimumSize: Size.zero,
@@ -296,7 +299,8 @@ class _UserDetailPageState extends State<UserDetailPage> {
                 _isFollowing ? PhosphorIcons.check() : PhosphorIcons.userPlus(),
                 size: 18,
               ),
-              label: Text(_isFollowing ? '已关注' : '关注', style: const TextStyle(fontSize: 14)),
+              label: Text(_isFollowing ? '已关注' : '关注',
+                  style: const TextStyle(fontSize: 14)),
             ),
           ),
           const SizedBox(width: AppConstants.spacingM),

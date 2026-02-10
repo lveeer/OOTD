@@ -33,7 +33,8 @@ class ChatPage extends StatefulWidget {
 
 class _ChatPageState extends State<ChatPage> {
   final ScrollController _scrollController = ScrollController();
-  final RefreshController _refreshController = RefreshController(initialRefresh: false);
+  final RefreshController _refreshController =
+      RefreshController(initialRefresh: false);
   late ChatBloc _chatBloc;
 
   @override
@@ -195,9 +196,7 @@ class _ChatPageState extends State<ChatPage> {
             final messages = state is ChatSending
                 ? state.messages
                 : (state as ChatMessagesLoaded).messages;
-            final hasMore = state is ChatMessagesLoaded
-                ? state.hasMore
-                : true;
+            final hasMore = state is ChatMessagesLoaded ? state.hasMore : true;
 
             return Column(
               children: [
@@ -215,7 +214,8 @@ class _ChatPageState extends State<ChatPage> {
                       itemCount: messages.length,
                       itemBuilder: (context, index) {
                         final message = messages[index];
-                        final isCurrentUser = message.senderId == 'current_user';
+                        final isCurrentUser =
+                            message.senderId == 'current_user';
 
                         return MessageBubble(
                           message: message,

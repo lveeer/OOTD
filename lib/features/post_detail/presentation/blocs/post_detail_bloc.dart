@@ -47,7 +47,8 @@ class PostDetailBloc extends Bloc<PostDetailEvent, PostDetailState> {
     final result = await getPostDetail(event.postId);
 
     result.fold(
-      (failure) => emit(PostDetailError(message: _mapFailureToMessage(failure))),
+      (failure) =>
+          emit(PostDetailError(message: _mapFailureToMessage(failure))),
       (post) => emit(PostDetailLoaded(post: post)),
     );
   }
@@ -61,12 +62,12 @@ class PostDetailBloc extends Bloc<PostDetailEvent, PostDetailState> {
     final currentState = state as PostDetailLoaded;
     final post = currentState.post;
 
-    final result = post.isLiked
-        ? await unlikePost(post.id)
-        : await likePost(post.id);
+    final result =
+        post.isLiked ? await unlikePost(post.id) : await likePost(post.id);
 
     result.fold(
-      (failure) => emit(PostDetailError(message: _mapFailureToMessage(failure))),
+      (failure) =>
+          emit(PostDetailError(message: _mapFailureToMessage(failure))),
       (updatedPost) => emit(currentState.copyWith(post: updatedPost)),
     );
   }
@@ -85,7 +86,8 @@ class PostDetailBloc extends Bloc<PostDetailEvent, PostDetailState> {
         : await collectPost(post.id);
 
     result.fold(
-      (failure) => emit(PostDetailError(message: _mapFailureToMessage(failure))),
+      (failure) =>
+          emit(PostDetailError(message: _mapFailureToMessage(failure))),
       (updatedPost) => emit(currentState.copyWith(post: updatedPost)),
     );
   }
@@ -104,7 +106,8 @@ class PostDetailBloc extends Bloc<PostDetailEvent, PostDetailState> {
     final result = await followUser(post.author.id);
 
     result.fold(
-      (failure) => emit(PostDetailError(message: _mapFailureToMessage(failure))),
+      (failure) =>
+          emit(PostDetailError(message: _mapFailureToMessage(failure))),
       (_) => emit(currentState),
     );
   }
@@ -155,7 +158,8 @@ class PostDetailBloc extends Bloc<PostDetailEvent, PostDetailState> {
       'author': {
         'id': 'current_user',
         'nickname': '我',
-        'avatar': 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
+        'avatar':
+            'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
       },
       'content': event.content,
       'likesCount': 0,

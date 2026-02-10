@@ -76,6 +76,22 @@ class Message extends Equatable {
       'metadata': metadata,
     };
   }
+
+  factory Message.fromJson(Map<String, dynamic> json) {
+    return Message(
+      id: json['id'] as String,
+      conversationId: json['conversationId'] as String,
+      senderId: json['senderId'] as String,
+      content: json['content'] as String,
+      type: MessageType.values.firstWhere(
+        (e) => e.name == json['type'],
+        orElse: () => MessageType.text,
+      ),
+      createdAt: DateTime.parse(json['createdAt'] as String),
+      isRead: json['isRead'] as bool? ?? false,
+      metadata: json['metadata'] as Map<String, dynamic>?,
+    );
+  }
 }
 
 /// 会话实体

@@ -11,16 +11,19 @@ class MockService {
   static bool get enabled => MockConfig.enabled;
 
   /// 根据 API 端点获取 Mock 响应
-  static Map<String, dynamic> getMockResponse(String endpoint, {
+  static Map<String, dynamic> getMockResponse(
+    String endpoint, {
     Map<String, dynamic>? params,
     Map<String, dynamic>? body,
   }) {
-    final response = _getMockResponseByEndpoint(endpoint, params: params, body: body);
+    final response =
+        _getMockResponseByEndpoint(endpoint, params: params, body: body);
     return response.toJson();
   }
 
   /// 根据 API 端点返回对应的 Mock 响应对象
-  static MockResponse _getMockResponseByEndpoint(String endpoint, {
+  static MockResponse _getMockResponseByEndpoint(
+    String endpoint, {
     Map<String, dynamic>? params,
     Map<String, dynamic>? body,
   }) {
@@ -43,7 +46,8 @@ class MockService {
       case '/user/profile':
         return mockUserProfileResponse;
       case '/user/profile/update':
-        return MockResponse(code: 200, message: '更新成功', data: mockCurrentUser.toJson());
+        return MockResponse(
+            code: 200, message: '更新成功', data: mockCurrentUser.toJson());
       case '/user/follow':
         return mockFollowResponse;
       case '/user/unfollow':
@@ -156,7 +160,8 @@ class MockService {
   }
 
   /// 模拟网络延迟
-  static Future<Map<String, dynamic>> getMockResponseAsync(String endpoint, {
+  static Future<Map<String, dynamic>> getMockResponseAsync(
+    String endpoint, {
     Map<String, dynamic>? params,
     Map<String, dynamic>? body,
     int delayMs = 300,
@@ -193,21 +198,23 @@ class MockService {
       code: 200,
       message: '搜索成功',
       data: {
-        'list': filteredProducts.map((e) => {
-          'id': e.id,
-          'title': e.title,
-          'imageUrl': e.imageUrl,
-          'originalPrice': e.originalPrice,
-          'finalPrice': e.finalPrice,
-          'commission': e.commission,
-          'platform': e.platform,
-          'productUrl': e.productUrl,
-          'taobaoPassword': e.taobaoPassword,
-          'salesCount': e.salesCount,
-          'rating': e.rating,
-          'shopName': e.shopName,
-          'createdAt': e.createdAt?.toIso8601String(),
-        }).toList(),
+        'list': filteredProducts
+            .map((e) => {
+                  'id': e.id,
+                  'title': e.title,
+                  'imageUrl': e.imageUrl,
+                  'originalPrice': e.originalPrice,
+                  'finalPrice': e.finalPrice,
+                  'commission': e.commission,
+                  'platform': e.platform,
+                  'productUrl': e.productUrl,
+                  'taobaoPassword': e.taobaoPassword,
+                  'salesCount': e.salesCount,
+                  'rating': e.rating,
+                  'shopName': e.shopName,
+                  'createdAt': e.createdAt?.toIso8601String(),
+                })
+            .toList(),
         'hasMore': false,
         'page': 1,
         'pageSize': 20,
@@ -218,7 +225,8 @@ class MockService {
 
   /// 获取用户草稿
   static Map<String, dynamic> getUserDrafts(String userId) {
-    final userDrafts = mockDraftList.where((draft) => draft.userId == userId).toList();
+    final userDrafts =
+        mockDraftList.where((draft) => draft.userId == userId).toList();
     return MockResponse(
       code: 200,
       message: '获取草稿列表成功',
@@ -236,7 +244,7 @@ class MockService {
   static Map<String, dynamic> getFeedPaginated(int page, int pageSize) {
     final startIndex = (page - 1) * pageSize;
     final endIndex = startIndex + pageSize;
-    
+
     final paginatedPosts = startIndex < mockPostList.length
         ? mockPostList.sublist(
             startIndex,
@@ -258,14 +266,17 @@ class MockService {
   }
 
   /// 分页获取评论
-  static Map<String, dynamic> getCommentsPaginated(String postId, int page, int pageSize) {
+  static Map<String, dynamic> getCommentsPaginated(
+      String postId, int page, int pageSize) {
     final startIndex = (page - 1) * pageSize;
     final endIndex = startIndex + pageSize;
-    
+
     final paginatedComments = startIndex < mockCommentList.length
         ? mockCommentList.sublist(
             startIndex,
-            endIndex > mockCommentList.length ? mockCommentList.length : endIndex,
+            endIndex > mockCommentList.length
+                ? mockCommentList.length
+                : endIndex,
           )
         : <MockComment>[];
 
@@ -295,7 +306,8 @@ class MockService {
         trendData = List.generate(30, (index) {
           final date = DateTime.now().subtract(Duration(days: 29 - index));
           return MockGMVTrendItem(
-            date: '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+            date:
+                '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
             amount: 1000 + (index * 50) + (index % 3 * 100),
           );
         });
@@ -305,7 +317,8 @@ class MockService {
         trendData = List.generate(90, (index) {
           final date = DateTime.now().subtract(Duration(days: 89 - index));
           return MockGMVTrendItem(
-            date: '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+            date:
+                '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
             amount: 800 + (index * 30) + (index % 5 * 80),
           );
         });
@@ -361,26 +374,29 @@ class MockService {
       },
       'user': mockCurrentUser.toJson(),
       'userList': mockUserList.map((e) => e.toJson()).toList(),
-      'productList': mockProductList.map((e) => {
-        'id': e.id,
-        'title': e.title,
-        'imageUrl': e.imageUrl,
-        'originalPrice': e.originalPrice,
-        'finalPrice': e.finalPrice,
-        'commission': e.commission,
-        'platform': e.platform,
-        'productUrl': e.productUrl,
-        'taobaoPassword': e.taobaoPassword,
-        'salesCount': e.salesCount,
-        'rating': e.rating,
-        'shopName': e.shopName,
-        'createdAt': e.createdAt?.toIso8601String(),
-      }).toList(),
+      'productList': mockProductList
+          .map((e) => {
+                'id': e.id,
+                'title': e.title,
+                'imageUrl': e.imageUrl,
+                'originalPrice': e.originalPrice,
+                'finalPrice': e.finalPrice,
+                'commission': e.commission,
+                'platform': e.platform,
+                'productUrl': e.productUrl,
+                'taobaoPassword': e.taobaoPassword,
+                'salesCount': e.salesCount,
+                'rating': e.rating,
+                'shopName': e.shopName,
+                'createdAt': e.createdAt?.toIso8601String(),
+              })
+          .toList(),
       'postList': mockPostList.map((e) => e.toJson()).toList(),
       'commentList': mockCommentList.map((e) => e.toJson()).toList(),
       'draftList': mockDraftList.map((e) => e.toJson()).toList(),
       'topicList': mockTopicList,
-      'commissionRecords': mockCommissionRecords.map((e) => e.toJson()).toList(),
+      'commissionRecords':
+          mockCommissionRecords.map((e) => e.toJson()).toList(),
       'withdrawRecords': mockWithdrawRecords.map((e) => e.toJson()).toList(),
     };
   }

@@ -1,0 +1,29 @@
+import 'package:dartz/dartz.dart';
+import '../../../../core/errors/failures.dart';
+import '../entities/topic_entity.dart';
+import '../entities/user_entity.dart';
+import '../entities/post_entity.dart';
+
+/// 发现页仓库接口
+abstract class DiscoverRepository {
+  /// 获取热门话题
+  Future<Either<Failure, List<TopicEntity>>> getHotTopics({int limit = 10});
+
+  /// 获取推荐用户
+  Future<Either<Failure, List<UserEntity>>> getRecommendedUsers({
+    int page = 1,
+    int size = 20,
+  });
+
+  /// 获取趋势帖子
+  Future<Either<Failure, List<PostEntity>>> getTrendingPosts({
+    int page = 1,
+    int size = 20,
+  });
+
+  /// 关注用户
+  Future<Either<Failure, bool>> followUser(String userId);
+
+  /// 取消关注用户
+  Future<Either<Failure, bool>> unfollowUser(String userId);
+}

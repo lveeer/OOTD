@@ -23,7 +23,7 @@ class _TopicSelectorState extends State<TopicSelector> {
     '运动',
     '休闲',
   ];
-  
+
   final List<String> _selectedTopics = [];
 
   @override

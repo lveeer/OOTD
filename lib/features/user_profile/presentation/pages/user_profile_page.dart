@@ -16,7 +16,8 @@ class _UserProfilePageState extends State<UserProfilePage> {
   final User _mockUser = User(
     id: 'user_1',
     nickname: '时尚达人',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
+    avatar:
+        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
     bio: '分享穿搭，发现好物',
     followersCount: 1234,
     followingCount: 567,
@@ -55,7 +56,9 @@ class _UserProfilePageState extends State<UserProfilePage> {
   Widget _buildSliverAppBar() {
     return SliverAppBar(
       pinned: true,
-      backgroundColor: Theme.of(context).brightness == Brightness.light ? Colors.white : AppColors.backgroundDark,
+      backgroundColor: Theme.of(context).brightness == Brightness.light
+          ? Colors.white
+          : AppColors.backgroundDark,
       leading: IconButton(
         icon: Icon(PhosphorIcons.arrowLeft()),
         onPressed: () => Navigator.of(context).pop(),
@@ -74,54 +77,56 @@ class _UserProfilePageState extends State<UserProfilePage> {
   }
 
   Widget _buildUserInfo() {
-      return Column(
-        children: [
-          const SizedBox(height: 20),
-          Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white,
-                  width: 4,
+    return Column(
+      children: [
+        const SizedBox(height: 20),
+        Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: Colors.white,
+              width: 4,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.3),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: CircleAvatar(
+            radius: 50,
+            backgroundImage: CachedNetworkImageProvider(_mockUser.avatar ?? ''),
+            backgroundColor: AppColors.grey100,
+          ),
+        ),
+        const SizedBox(height: AppConstants.spacingM),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              _mockUser.nickname,
+              style: const TextStyle(
+                fontSize: AppConstants.fontSizeXL,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            if (_mockUser.isVerified)
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Icon(
+                  PhosphorIcons.sealCheck(),
+                  color: AppColors.accent, // 黑色
+                  size: 20,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
               ),
-              child: CircleAvatar(
-                radius: 50,
-                backgroundImage: CachedNetworkImageProvider(_mockUser.avatar ?? ''),
-                backgroundColor: AppColors.grey100,
-              ),
-            ),                  const SizedBox(height: AppConstants.spacingM),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        _mockUser.nickname,
-                        style: const TextStyle(
-                          fontSize: AppConstants.fontSizeXL,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      if (_mockUser.isVerified)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 4),
-                          child: Icon(
-                            PhosphorIcons.sealCheck(),
-                            color: AppColors.accent, // 黑色
-                            size: 20,
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              );
-          }
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _buildStats() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingL),

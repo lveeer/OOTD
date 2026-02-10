@@ -24,7 +24,9 @@ class ProductCard extends StatelessWidget {
 
     return Card(
       elevation: 0,
-      color: isDark ? AppColors.darkSecondaryBackground : AppColors.lightSecondaryBackground,
+      color: isDark
+          ? AppColors.darkSecondaryBackground
+          : AppColors.lightSecondaryBackground,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.cardRadius),
       ),
@@ -49,7 +51,9 @@ class ProductCard extends StatelessWidget {
                       color: isDark ? AppColors.darkFill : AppColors.lightFill,
                       child: Icon(
                         Icons.image_not_supported,
-                        color: isDark ? AppColors.darkTertiaryLabel : AppColors.lightTertiaryLabel,
+                        color: isDark
+                            ? AppColors.darkTertiaryLabel
+                            : AppColors.lightTertiaryLabel,
                       ),
                     );
                   },
@@ -70,7 +74,8 @@ class ProductCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: AppConstants.fontSizeS,
                       fontWeight: FontWeight.w500,
-                      color: isDark ? AppColors.darkLabel : AppColors.lightLabel,
+                      color:
+                          isDark ? AppColors.darkLabel : AppColors.lightLabel,
                       height: 1.3,
                     ),
                   ),
@@ -97,7 +102,9 @@ class ProductCard extends StatelessWidget {
                           child: Text(
                             '¥${product.originalPrice.toStringAsFixed(2)}',
                             style: TextStyle(
-                              color: isDark ? AppColors.darkTertiaryLabel : AppColors.lightTertiaryLabel,
+                              color: isDark
+                                  ? AppColors.darkTertiaryLabel
+                                  : AppColors.lightTertiaryLabel,
                               fontSize: AppConstants.fontSizeXS,
                               decoration: TextDecoration.lineThrough,
                             ),
@@ -123,7 +130,9 @@ class ProductCard extends StatelessWidget {
                             child: Text(
                               '赚¥${product.commission!.toStringAsFixed(2)}',
                               style: TextStyle(
-                                color: isDark ? AppColors.darkLabel : AppColors.lightLabel,
+                                color: isDark
+                                    ? AppColors.darkLabel
+                                    : AppColors.lightLabel,
                                 fontSize: 10,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -139,7 +148,9 @@ class ProductCard extends StatelessWidget {
                       Icon(
                         Icons.shopping_bag_outlined,
                         size: 11,
-                        color: isDark ? AppColors.darkTertiaryLabel : AppColors.lightTertiaryLabel,
+                        color: isDark
+                            ? AppColors.darkTertiaryLabel
+                            : AppColors.lightTertiaryLabel,
                       ),
                       const SizedBox(width: 3),
                       Flexible(
@@ -147,7 +158,9 @@ class ProductCard extends StatelessWidget {
                           '已售${_formatSalesCount(product.salesCount)}',
                           style: TextStyle(
                             fontSize: 10,
-                            color: isDark ? AppColors.darkTertiaryLabel : AppColors.lightTertiaryLabel,
+                            color: isDark
+                                ? AppColors.darkTertiaryLabel
+                                : AppColors.lightTertiaryLabel,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -156,7 +169,9 @@ class ProductCard extends StatelessWidget {
                       Icon(
                         Icons.star,
                         size: 11,
-                        color: isDark ? AppColors.darkTertiaryLabel : AppColors.lightTertiaryLabel,
+                        color: isDark
+                            ? AppColors.darkTertiaryLabel
+                            : AppColors.lightTertiaryLabel,
                       ),
                       const SizedBox(width: 3),
                       Flexible(
@@ -164,7 +179,9 @@ class ProductCard extends StatelessWidget {
                           product.rating.toStringAsFixed(1),
                           style: TextStyle(
                             fontSize: 10,
-                            color: isDark ? AppColors.darkTertiaryLabel : AppColors.lightTertiaryLabel,
+                            color: isDark
+                                ? AppColors.darkTertiaryLabel
+                                : AppColors.lightTertiaryLabel,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),

@@ -44,7 +44,8 @@ class _ProductSelectorPanelState extends State<ProductSelectorPanel> {
           ? widget.product.commission!.toStringAsFixed(2)
           : '',
     );
-    _linkController = TextEditingController(text: widget.product.productUrl ?? '');
+    _linkController =
+        TextEditingController(text: widget.product.productUrl ?? '');
   }
 
   @override
@@ -154,9 +155,7 @@ class _ProductSelectorPanelState extends State<ProductSelectorPanel> {
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                color: isSelected
-                    ? AppColors.accent
-                    : Colors.transparent,
+                color: isSelected ? AppColors.accent : Colors.transparent,
                 width: 2,
               ),
             ),
@@ -249,11 +248,12 @@ class _ProductSelectorPanelState extends State<ProductSelectorPanel> {
               ),
               child: Center(
                 child: Icon(
-                    PhosphorIcons.image(),
-                    size: 32,
-                    color: AppColors.tertiaryLabelColor(Theme.of(context).brightness),
-                  ),
+                  PhosphorIcons.image(),
+                  size: 32,
+                  color: AppColors.tertiaryLabelColor(
+                      Theme.of(context).brightness),
                 ),
+              ),
             ),
           ),
           Padding(
@@ -278,7 +278,8 @@ class _ProductSelectorPanelState extends State<ProductSelectorPanel> {
                       style: TextStyle(
                         fontSize: AppConstants.fontSizeM,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.labelColor(Theme.of(context).brightness),
+                        color:
+                            AppColors.labelColor(Theme.of(context).brightness),
                       ),
                     ),
                     const Spacer(),
@@ -286,7 +287,8 @@ class _ProductSelectorPanelState extends State<ProductSelectorPanel> {
                       '赚¥5.00',
                       style: TextStyle(
                         fontSize: AppConstants.fontSizeXS,
-                        color: AppColors.secondaryLabelColor(Theme.of(context).brightness),
+                        color: AppColors.secondaryLabelColor(
+                            Theme.of(context).brightness),
                       ),
                     ),
                   ],
@@ -383,7 +385,8 @@ class _ProductSelectorPanelState extends State<ProductSelectorPanel> {
                     borderSide: BorderSide.none,
                   ),
                 ),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
               ),
             ),
             const SizedBox(width: 12),
@@ -400,7 +403,8 @@ class _ProductSelectorPanelState extends State<ProductSelectorPanel> {
                     borderSide: BorderSide.none,
                   ),
                 ),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
               ),
             ),
           ],

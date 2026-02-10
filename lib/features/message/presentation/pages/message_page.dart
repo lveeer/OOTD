@@ -222,7 +222,8 @@ class _MessagePageState extends State<MessagePage>
                             conversationId: conversations[index].id,
                             otherUserId: conversations[index].otherUserId,
                             otherUserName: conversations[index].otherUserName,
-                            otherUserAvatar: conversations[index].otherUserAvatar,
+                            otherUserAvatar:
+                                conversations[index].otherUserAvatar,
                           ),
                         ),
                       ),

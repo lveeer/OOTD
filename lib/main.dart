@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'core/constants/app_constants.dart';
 import 'core/di/injection_container.dart' as di;
+import 'core/network/dio_client.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/blocs/auth_bloc.dart';
 import 'features/auth/presentation/pages/login_page.dart';
@@ -14,7 +15,7 @@ import 'features/message/presentation/blocs/message_bloc.dart';
 import 'features/message/presentation/pages/message_page.dart';
 import 'features/post_editor/presentation/blocs/post_editor_bloc.dart';
 import 'features/post_editor/presentation/pages/post_editor_page.dart';
-import 'features/post_detail/data/datasources/post_detail_local_datasource.dart';
+import 'features/post_detail/data/datasources/post_remote_data_source.dart';
 import 'features/post_detail/data/repositories/post_detail_repository_impl.dart';
 import 'features/post_detail/domain/repositories/post_detail_repository.dart';
 import 'features/post_detail/domain/usecases/get_post_detail.dart';
@@ -30,22 +31,6 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await di.configureDependencies();
 
-  // 注册PostDetail相关依赖
-  final postDetailLocalDataSource = PostDetailLocalDataSource();
-  final postDetailRepository = PostDetailRepositoryImpl(
-    localDataSource: postDetailLocalDataSource,
-  );
-  di.getIt.registerSingleton<PostDetailRepository>(postDetailRepository);
-  di.getIt.registerFactory<GetPostDetail>(() => GetPostDetail(di.getIt()));
-  di.getIt.registerFactory<LikePost>(() => LikePost(di.getIt()));
-  di.getIt.registerFactory<UnlikePost>(() => UnlikePost(di.getIt()));
-  di.getIt.registerFactory<CollectPost>(() => CollectPost(di.getIt()));
-  di.getIt.registerFactory<UncollectPost>(() => UncollectPost(di.getIt()));
-  di.getIt.registerFactory<FollowUser>(() => FollowUser(di.getIt()));
-  di.getIt.registerFactory<UnfollowUser>(() => UnfollowUser(di.getIt()));
-
-  // Message相关依赖已通过injectable自动注册，无需手动注册
-
   runApp(const OOTDApp());
 }
 
@@ -59,15 +44,21 @@ class OOTDApp extends StatelessWidget {
         BlocProvider(
           create: (context) => AuthBloc(
             loginUseCase: di.getIt(),
+            registerUseCase: di.getIt(),
             sendSmsCodeUseCase: di.getIt(),
             authRepository: di.getIt(),
           )..add(AuthCheckRequested()),
         ),
         BlocProvider(
-          create: (context) => FeedBloc(),
+          create: (context) => FeedBloc(
+            getFeedUseCase: di.getIt(),
+            feedRepository: di.getIt(),
+          ),
         ),
         BlocProvider(
-          create: (context) => DiscoverBloc(),
+          create: (context) => DiscoverBloc(
+            di.getIt(),
+          ),
         ),
         BlocProvider(
           create: (context) => MessageBloc(
@@ -84,7 +75,52 @@ class OOTDApp extends StatelessWidget {
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         themeMode: ThemeMode.system,
-        home: const MainScreen(),
+        home: const AuthWrapper(),
+      ),
+    );
+  }
+}
+
+/// 认证包装器 - 处理登录状态检查和路由
+class AuthWrapper extends StatelessWidget {
+  const AuthWrapper({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<AuthBloc, AuthState>(
+      listener: (context, state) {
+        if (state is AuthUnauthenticated) {
+          // 未登录,跳转到登录页
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const LoginPage()),
+            (route) => false,
+          );
+        }
+      },
+      child: BlocBuilder<AuthBloc, AuthState>(
+        builder: (context, state) {
+          if (state is AuthLoading || state is AuthInitial) {
+            // 显示加载页面
+            return Scaffold(
+              backgroundColor: Theme.of(context).brightness == Brightness.light
+                  ? Colors.white
+                  : Colors.black,
+              body: Center(
+                child: CircularProgressIndicator(
+                  color: Theme.of(context).brightness == Brightness.light
+                      ? Colors.black
+                      : Colors.white,
+                ),
+              ),
+            );
+          } else if (state is AuthAuthenticated) {
+            // 已登录,显示主页
+            return const MainScreen();
+          } else {
+            // 其他状态(包括 AuthUnauthenticated),暂时显示主页,等待 listener 跳转
+            return const MainScreen();
+          }
+        },
       ),
     );
   }
@@ -104,7 +140,7 @@ class _MainScreenState extends State<MainScreen> {
     const FeedPage(),
     const DiscoverPage(),
     const MessagePage(),
-    const MyProfilePage(),
+    MyProfilePage(authRepository: di.getIt()),
   ];
 
   Widget _buildNavItem(
@@ -116,9 +152,8 @@ class _MainScreenState extends State<MainScreen> {
   }) {
     final isSelected = _currentIndex == index;
     final brightness = Theme.of(context).brightness;
-    final selectedColor = brightness == Brightness.light
-        ? Colors.black
-        : Colors.white;
+    final selectedColor =
+        brightness == Brightness.light ? Colors.black : Colors.white;
     final unselectedColor = brightness == Brightness.light
         ? const Color(0xFF8E8E93)
         : const Color(0xFF8E8E93);
@@ -165,7 +200,9 @@ class _MainScreenState extends State<MainScreen> {
           Navigator.of(context).push(
             MaterialPageRoute(
               builder: (context) => BlocProvider(
-                create: (context) => PostEditorBloc(),
+                create: (context) => PostEditorBloc(
+                  di.getIt(),
+                ),
                 child: const PostEditorPage(),
               ),
             ),
@@ -203,19 +240,7 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<AuthBloc, AuthState>(
-      listener: (context, state) {
-        if (state is AuthUnauthenticated) {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const LoginPage()),
-            (route) => false,
-          );
-        } else if (state is AuthAuthenticated) {
-          // 登录成功，清除导航栈并返回主页
-          Navigator.of(context).popUntil((route) => route.isFirst);
-        }
-      },
-      child: Scaffold(
+    return Scaffold(
         body: IndexedStack(
           index: _currentIndex,
           children: _pages,
@@ -248,7 +273,8 @@ class _MainScreenState extends State<MainScreen> {
                           child: _buildNavItem(
                             context,
                             icon: PhosphorIcons.house(),
-                            activeIcon: PhosphorIcons.house(PhosphorIconsStyle.fill),
+                            activeIcon:
+                                PhosphorIcons.house(PhosphorIconsStyle.fill),
                             label: '首页',
                             index: 0,
                           ),
@@ -257,7 +283,8 @@ class _MainScreenState extends State<MainScreen> {
                           child: _buildNavItem(
                             context,
                             icon: PhosphorIcons.magnifyingGlass(),
-                            activeIcon: PhosphorIcons.magnifyingGlass(PhosphorIconsStyle.fill),
+                            activeIcon: PhosphorIcons.magnifyingGlass(
+                                PhosphorIconsStyle.fill),
                             label: '发现',
                             index: 1,
                           ),
@@ -275,7 +302,8 @@ class _MainScreenState extends State<MainScreen> {
                           child: _buildNavItem(
                             context,
                             icon: PhosphorIcons.chatCircle(),
-                            activeIcon: PhosphorIcons.chatCircle(PhosphorIconsStyle.fill),
+                            activeIcon: PhosphorIcons.chatCircle(
+                                PhosphorIconsStyle.fill),
                             label: '消息',
                             index: 2,
                           ),
@@ -284,7 +312,8 @@ class _MainScreenState extends State<MainScreen> {
                           child: _buildNavItem(
                             context,
                             icon: PhosphorIcons.user(),
-                            activeIcon: PhosphorIcons.user(PhosphorIconsStyle.fill),
+                            activeIcon:
+                                PhosphorIcons.user(PhosphorIconsStyle.fill),
                             label: '我的',
                             index: 3,
                           ),
@@ -297,7 +326,6 @@ class _MainScreenState extends State<MainScreen> {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }

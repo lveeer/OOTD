@@ -220,7 +220,8 @@ class _ImageTagEditorState extends State<ImageTagEditor> {
               '请先选择图片',
               style: TextStyle(
                 fontSize: AppConstants.fontSizeM,
-                color: AppColors.secondaryLabelColor(Theme.of(context).brightness),
+                color:
+                    AppColors.secondaryLabelColor(Theme.of(context).brightness),
               ),
             ),
           ],
@@ -315,7 +316,8 @@ class _ImageTagEditorState extends State<ImageTagEditor> {
         child: GestureDetector(
           onTap: () => _onTagTap(tag),
           onPanStart: (details) => _onTagPanStart(details, tag, containerSize),
-          onPanUpdate: (details) => _onTagPanUpdate(details, tag, containerSize),
+          onPanUpdate: (details) =>
+              _onTagPanUpdate(details, tag, containerSize),
           onPanEnd: _onTagPanEnd,
           child: AnimatedScale(
             scale: _draggingTag?.id == tag.id ? 1.2 : 1.0,
@@ -366,7 +368,8 @@ class _ImageTagEditorState extends State<ImageTagEditor> {
             '长按图片添加标签，拖拽调整位置',
             style: TextStyle(
               fontSize: AppConstants.fontSizeS,
-              color: AppColors.secondaryLabelColor(Theme.of(context).brightness),
+              color:
+                  AppColors.secondaryLabelColor(Theme.of(context).brightness),
             ),
           ),
         ],

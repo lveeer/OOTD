@@ -12,12 +12,13 @@ class SendSmsCodeUseCase implements UseCase<bool, SendSmsCodeParams> {
 
   @override
   Future<Either<Failure, bool>> call(SendSmsCodeParams params) {
-    return repository.sendSmsCode(params.phone);
+    return repository.sendSmsCode(phone: params.phone, type: params.type);
   }
 }
 
 class SendSmsCodeParams {
   final String phone;
+  final String type;
 
-  SendSmsCodeParams({required this.phone});
+  SendSmsCodeParams({required this.phone, required this.type});
 }

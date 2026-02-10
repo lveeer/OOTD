@@ -37,7 +37,8 @@ class _PostEditorPageState extends State<PostEditorPage> {
     super.dispose();
   }
 
-  void _onLongPressImage(LongPressStartDetails details, PostEditorLoaded state, int imageIndex) {
+  void _onLongPressImage(
+      LongPressStartDetails details, PostEditorLoaded state, int imageIndex) {
     final containerSize = Size(
       MediaQuery.of(context).size.width,
       MediaQuery.of(context).size.width * 0.72,
@@ -188,19 +189,23 @@ class _PostEditorPageState extends State<PostEditorPage> {
                         ProductSelectorPanel(
                           product: state.selectedTag!.product,
                           onProductChanged: (product) {
-                            final updatedTag = state.selectedTag!.copyWith(product: product);
-                            context.read<PostEditorBloc>().add(UpdateTag(updatedTag));
+                            final updatedTag =
+                                state.selectedTag!.copyWith(product: product);
+                            context
+                                .read<PostEditorBloc>()
+                                .add(UpdateTag(updatedTag));
                           },
                           onClose: () {
-                            context.read<PostEditorBloc>().add(const SelectTag(null));
+                            context
+                                .read<PostEditorBloc>()
+                                .add(const SelectTag(null));
                           },
                         ),
                     ],
                   )
                 : const Center(child: CircularProgressIndicator()),
-            bottomNavigationBar: state is PostEditorLoaded
-                ? _buildBottomBar(state)
-                : null,
+            bottomNavigationBar:
+                state is PostEditorLoaded ? _buildBottomBar(state) : null,
           ),
         );
       },
@@ -286,8 +291,7 @@ class _PostEditorPageState extends State<PostEditorPage> {
                       ),
                     ),
                     _buildTagOverlay(state, index),
-                    if (_isEditMode)
-                      _buildEditModeOverlay(index),
+                    if (_isEditMode) _buildEditModeOverlay(index),
                   ],
                 ),
               );
@@ -350,7 +354,8 @@ class _PostEditorPageState extends State<PostEditorPage> {
               top: 16,
               left: 16,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: AppColors.accent,
                   borderRadius: BorderRadius.circular(20),
@@ -408,7 +413,8 @@ class _PostEditorPageState extends State<PostEditorPage> {
   }
 
   Widget _buildTagOverlay(PostEditorLoaded state, int imageIndex) {
-    final imageTags = state.tags.where((tag) => tag.imageIndex == imageIndex).toList();
+    final imageTags =
+        state.tags.where((tag) => tag.imageIndex == imageIndex).toList();
     if (imageTags.isEmpty) return const SizedBox.shrink();
 
     return LayoutBuilder(
@@ -427,7 +433,8 @@ class _PostEditorPageState extends State<PostEditorPage> {
         return Stack(
           children: imageTags.map((tag) {
             final position = tag.relativePosition;
-            final left = horizontalPadding + position.dx * fittedSize.width - 20;
+            final left =
+                horizontalPadding + position.dx * fittedSize.width - 20;
             final top = verticalPadding + position.dy * fittedSize.height - 20;
 
             return Positioned(
@@ -444,7 +451,8 @@ class _PostEditorPageState extends State<PostEditorPage> {
                     shape: BoxShape.circle,
                     color: state.selectedTagId == tag.id
                         ? AppColors.accent
-                        : AppColors.backgroundColor(Theme.of(context).brightness),
+                        : AppColors.backgroundColor(
+                            Theme.of(context).brightness),
                     border: Border.all(
                       color: AppColors.accent,
                       width: 2,
@@ -498,7 +506,8 @@ class _PostEditorPageState extends State<PostEditorPage> {
               child: Icon(
                 PhosphorIcons.image(),
                 size: 32,
-                color: AppColors.secondaryLabelColor(Theme.of(context).brightness),
+                color:
+                    AppColors.secondaryLabelColor(Theme.of(context).brightness),
               ),
             ),
             const SizedBox(height: 16),
@@ -515,7 +524,8 @@ class _PostEditorPageState extends State<PostEditorPage> {
               '最多选择9张图片',
               style: TextStyle(
                 fontSize: AppConstants.fontSizeS,
-                color: AppColors.secondaryLabelColor(Theme.of(context).brightness),
+                color:
+                    AppColors.secondaryLabelColor(Theme.of(context).brightness),
               ),
             ),
             const SizedBox(height: 24),
@@ -622,10 +632,12 @@ class _PostEditorPageState extends State<PostEditorPage> {
                 : Container(
                     width: 48,
                     height: 48,
-                    color: AppColors.backgroundColor(Theme.of(context).brightness),
+                    color:
+                        AppColors.backgroundColor(Theme.of(context).brightness),
                     child: Icon(
                       PhosphorIcons.image(),
-                      color: AppColors.secondaryLabelColor(Theme.of(context).brightness),
+                      color: AppColors.secondaryLabelColor(
+                          Theme.of(context).brightness),
                     ),
                   ),
           ),
@@ -652,13 +664,16 @@ class _PostEditorPageState extends State<PostEditorPage> {
                       style: TextStyle(
                         fontSize: AppConstants.fontSizeM,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.labelColor(Theme.of(context).brightness),
+                        color:
+                            AppColors.labelColor(Theme.of(context).brightness),
                       ),
                     ),
-                    if (product.commission != null && product.commission! > 0) ...[
+                    if (product.commission != null &&
+                        product.commission! > 0) ...[
                       const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
                           color: AppColors.accent.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(4),

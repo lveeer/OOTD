@@ -39,10 +39,21 @@ MockResponse<Map<String, dynamic>> get mockLoginResponse => MockResponse(
       code: 200,
       message: '登录成功',
       data: {
-        'user': mockCurrentUser.toJson(),
-        'token': MockUserData.token,
-        'refreshToken': MockUserData.refreshToken,
-        'expiresIn': 7200,
+        'access_token': MockUserData.token,
+        'refresh_token': MockUserData.refreshToken,
+        'expires_in': 7200,
+        'user': {
+          'id': int.parse(mockCurrentUser.id),
+          'phone': mockCurrentUser.phone ?? MockUserData.phone,
+          'nickname': mockCurrentUser.nickname,
+          'avatar': mockCurrentUser.avatar,
+          'followers_count': mockCurrentUser.followersCount,
+          'following_count': mockCurrentUser.followingCount,
+          'posts_count': mockCurrentUser.postsCount,
+          'balance': 0.0,
+          'total_commission': 0.0,
+          'created_at': mockCurrentUser.createdAt.toIso8601String(),
+        },
       },
     );
 
@@ -51,9 +62,21 @@ MockResponse<Map<String, dynamic>> get mockRegisterResponse => MockResponse(
       code: 200,
       message: '注册成功',
       data: {
-        'user': mockCurrentUser.toJson(),
-        'token': MockUserData.token,
-        'refreshToken': MockUserData.refreshToken,
+        'access_token': MockUserData.token,
+        'refresh_token': MockUserData.refreshToken,
+        'expires_in': 7200,
+        'user': {
+          'id': int.parse(mockCurrentUser.id),
+          'phone': mockCurrentUser.phone ?? MockUserData.phone,
+          'nickname': mockCurrentUser.nickname,
+          'avatar': mockCurrentUser.avatar,
+          'followers_count': mockCurrentUser.followersCount,
+          'following_count': mockCurrentUser.followingCount,
+          'posts_count': mockCurrentUser.postsCount,
+          'balance': 0.0,
+          'total_commission': 0.0,
+          'created_at': mockCurrentUser.createdAt.toIso8601String(),
+        },
       },
     );
 
@@ -69,9 +92,9 @@ MockResponse<Map<String, dynamic>> get mockRefreshTokenResponse => MockResponse(
       code: 200,
       message: 'Token刷新成功',
       data: {
-        'token': 'mock_new_jwt_token_${DateTime.now().millisecondsSinceEpoch}',
-        'refreshToken': 'mock_new_refresh_token_${DateTime.now().millisecondsSinceEpoch}',
-        'expiresIn': 7200,
+        'access_token':
+            'mock_new_jwt_token_${DateTime.now().millisecondsSinceEpoch}',
+        'expires_in': 7200,
       },
     );
 
@@ -105,7 +128,8 @@ List<User> get mockUserList => [
       User(
         id: 'user_001',
         nickname: '时尚达人小美',
-        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
+        avatar:
+            'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
         bio: '穿搭博主 | 坐标上海',
         followersCount: 5230,
         followingCount: 156,
@@ -116,7 +140,8 @@ List<User> get mockUserList => [
       User(
         id: 'user_002',
         nickname: '简约生活',
-        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
+        avatar:
+            'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
         bio: '极简主义穿搭爱好者',
         followersCount: 3456,
         followingCount: 234,
@@ -127,7 +152,8 @@ List<User> get mockUserList => [
       User(
         id: 'user_003',
         nickname: '潮流前线',
-        avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150',
+        avatar:
+            'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150',
         bio: '街头风 | 运动穿搭',
         followersCount: 8923,
         followingCount: 56,
@@ -138,7 +164,8 @@ List<User> get mockUserList => [
       User(
         id: 'user_004',
         nickname: '日系穿搭日记',
-        avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150',
+        avatar:
+            'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150',
         bio: '温柔日系风',
         followersCount: 4567,
         followingCount: 189,
@@ -149,7 +176,8 @@ List<User> get mockUserList => [
       User(
         id: 'user_005',
         nickname: '复古时光',
-        avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
+        avatar:
+            'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
         bio: 'Vintage爱好者',
         followersCount: 2345,
         followingCount: 312,
@@ -258,7 +286,8 @@ List<Product> get mockProductList => [
       Product(
         id: 'product_001',
         title: '2024新款宽松卫衣男女同款ins潮牌',
-        imageUrl: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=400',
+        imageUrl:
+            'https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=400',
         originalPrice: 299.0,
         finalPrice: 159.0,
         commission: 15.9,
@@ -273,7 +302,8 @@ List<Product> get mockProductList => [
       Product(
         id: 'product_002',
         title: '法式复古高腰阔腿裤女显瘦长裤',
-        imageUrl: 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=400',
+        imageUrl:
+            'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=400',
         originalPrice: 189.0,
         finalPrice: 89.0,
         commission: 8.9,
@@ -287,7 +317,8 @@ List<Product> get mockProductList => [
       Product(
         id: 'product_003',
         title: '简约纯棉T恤男女同款基础款',
-        imageUrl: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400',
+        imageUrl:
+            'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400',
         originalPrice: 129.0,
         finalPrice: 49.0,
         commission: 4.9,
@@ -301,7 +332,8 @@ List<Product> get mockProductList => [
       Product(
         id: 'product_004',
         title: '小香风毛呢外套女2024新款',
-        imageUrl: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=400',
+        imageUrl:
+            'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=400',
         originalPrice: 599.0,
         finalPrice: 299.0,
         commission: 29.9,
@@ -315,7 +347,8 @@ List<Product> get mockProductList => [
       Product(
         id: 'product_005',
         title: '运动休闲鞋男女同款跑步鞋',
-        imageUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400',
+        imageUrl:
+            'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400',
         originalPrice: 459.0,
         finalPrice: 259.0,
         commission: 25.9,
@@ -337,7 +370,8 @@ List<MockPost> get mockPostList => [
           MediaFile(
             id: 'media_001',
             path: '/path/to/image1.jpg',
-            url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800',
+            url:
+                'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800',
             type: MediaType.image,
             width: 1080,
             height: 1440,
@@ -378,7 +412,8 @@ List<MockPost> get mockPostList => [
           MediaFile(
             id: 'media_002',
             path: '/path/to/image2.jpg',
-            url: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800',
+            url:
+                'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800',
             type: MediaType.image,
             width: 1080,
             height: 1080,
@@ -412,7 +447,8 @@ List<MockPost> get mockPostList => [
           MediaFile(
             id: 'media_003',
             path: '/path/to/image3.jpg',
-            url: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?w=800',
+            url:
+                'https://images.unsplash.com/photo-1509631179647-0177331693ae?w=800',
             type: MediaType.image,
             width: 1080,
             height: 1350,
@@ -526,7 +562,8 @@ MockResponse<Map<String, dynamic>> get mockCollectPostResponse => MockResponse(
     );
 
 /// 取消收藏响应
-MockResponse<Map<String, dynamic>> get mockUncollectPostResponse => MockResponse(
+MockResponse<Map<String, dynamic>> get mockUncollectPostResponse =>
+    MockResponse(
       code: 200,
       message: '取消收藏成功',
       data: {
@@ -681,7 +718,8 @@ MockResponse<Map<String, dynamic>> get mockLikeCommentResponse => MockResponse(
     );
 
 /// 取消点赞评论响应
-MockResponse<Map<String, dynamic>> get mockUnlikeCommentResponse => MockResponse(
+MockResponse<Map<String, dynamic>> get mockUnlikeCommentResponse =>
+    MockResponse(
       code: 200,
       message: '取消点赞成功',
       data: {
@@ -694,7 +732,8 @@ MockResponse<Map<String, dynamic>> get mockUnlikeCommentResponse => MockResponse
 // ==================== 商品相关 Mock 数据 ====================
 
 /// 商品搜索响应
-MockResponse<Map<String, dynamic>> get mockSearchProductResponse => MockResponse(
+MockResponse<Map<String, dynamic>> get mockSearchProductResponse =>
+    MockResponse(
       code: 200,
       message: '搜索成功',
       data: {
@@ -745,13 +784,15 @@ MockResponse<Map<String, dynamic>> get mockConvertLinkResponse => MockResponse(
     );
 
 /// 解析淘口令响应
-MockResponse<Map<String, dynamic>> get mockParseTaobaoPasswordResponse => MockResponse(
+MockResponse<Map<String, dynamic>> get mockParseTaobaoPasswordResponse =>
+    MockResponse(
       code: 200,
       message: '解析成功',
       data: {
         'productId': 'product_001',
         'title': '2024新款宽松卫衣男女同款ins潮牌',
-        'imageUrl': 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=400',
+        'imageUrl':
+            'https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=400',
         'originalPrice': 299.0,
         'finalPrice': 159.0,
         'commission': 15.9,
@@ -958,7 +999,8 @@ List<MockCommissionRecord> get mockCommissionRecords => [
     ];
 
 /// 佣金记录响应
-MockResponse<Map<String, dynamic>> get mockCommissionHistoryResponse => MockResponse(
+MockResponse<Map<String, dynamic>> get mockCommissionHistoryResponse =>
+    MockResponse(
       code: 200,
       message: '获取佣金记录成功',
       data: {
@@ -1044,7 +1086,8 @@ MockResponse<Map<String, dynamic>> get mockWithdrawResponse => MockResponse(
     );
 
 /// 提现记录响应
-MockResponse<Map<String, dynamic>> get mockWithdrawHistoryResponse => MockResponse(
+MockResponse<Map<String, dynamic>> get mockWithdrawHistoryResponse =>
+    MockResponse(
       code: 200,
       message: '获取提现记录成功',
       data: {
@@ -1082,7 +1125,7 @@ List<MockGMVTrendItem> get mockGMVTrendData => [
       MockGMVTrendItem(date: '2024-01-19', amount: 2890.4),
       MockGMVTrendItem(date: '2024-01-20', amount: 4123.8),
       MockGMVTrendItem(date: '2024-01-21', amount: 3678.9),
-];
+    ];
 
 /// GMV 趋势响应
 MockResponse<Map<String, dynamic>> get mockGMVTrendResponse => MockResponse(
@@ -1122,10 +1165,11 @@ List<MockConversionFunnel> get mockConversionFunnelData => [
       MockConversionFunnel(stage: '点击', count: 2500, rate: 25.0),
       MockConversionFunnel(stage: '加购', count: 500, rate: 20.0),
       MockConversionFunnel(stage: '成交', count: 100, rate: 20.0),
-];
+    ];
 
 /// 转化漏斗响应
-MockResponse<Map<String, dynamic>> get mockConversionFunnelResponse => MockResponse(
+MockResponse<Map<String, dynamic>> get mockConversionFunnelResponse =>
+    MockResponse(
       code: 200,
       message: '获取转化漏斗成功',
       data: {
@@ -1161,14 +1205,16 @@ List<MockCategoryDistribution> get mockCategoryDistributionData => [
       MockCategoryDistribution(category: '裙装', count: 20, percentage: 15.5),
       MockCategoryDistribution(category: '鞋履', count: 18, percentage: 14.0),
       MockCategoryDistribution(category: '配饰', count: 17, percentage: 13.5),
-];
+    ];
 
 /// 类目分布响应
-MockResponse<Map<String, dynamic>> get mockCategoryDistributionResponse => MockResponse(
+MockResponse<Map<String, dynamic>> get mockCategoryDistributionResponse =>
+    MockResponse(
       code: 200,
       message: '获取类目分布成功',
       data: {
-        'distribution': mockCategoryDistributionData.map((e) => e.toJson()).toList(),
+        'distribution':
+            mockCategoryDistributionData.map((e) => e.toJson()).toList(),
       },
     );
 
@@ -1289,34 +1335,107 @@ MockResponse<String> get mockDeleteDraftResponse => MockResponse(
 
 // ==================== 话题相关 Mock 数据 ====================
 
-/// 话题列表
-List<String> get mockTopicList => [
-      '日常穿搭',
-      '职场通勤',
-      '约会穿搭',
-      '运动风',
-      '街头风',
-      '极简风',
-      '复古风',
-      '日系',
-      '韩系',
-  '欧美风',
-  '甜美风',
-  '酷飒风',
-  '休闲风',
-  '正式场合',
-  '度假风',
-  '春秋穿搭',
-  '夏季穿搭',
-  '冬季穿搭',
-];
+/// 话题实体模型（用于发现页）
+class MockTopic {
+  final String id;
+  final String name;
+  final int postCount;
+  final bool isHot;
+  final String? coverImage;
+
+  MockTopic({
+    required this.id,
+    required this.name,
+    required this.postCount,
+    required this.isHot,
+    this.coverImage,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'postCount': postCount,
+      'isHot': isHot,
+      'coverImage': coverImage,
+    };
+  }
+}
+
+/// 话题实体列表
+List<MockTopic> get mockTopicList => [
+      MockTopic(
+        id: 'topic_1',
+        name: 'OOTD',
+        postCount: 125000,
+        isHot: true,
+        coverImage:
+            'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=200',
+      ),
+      MockTopic(
+        id: 'topic_2',
+        name: '春日穿搭',
+        postCount: 89000,
+        isHot: true,
+        coverImage:
+            'https://images.unsplash.com/photo-1509631179647-0177331693ae?w=200',
+      ),
+      MockTopic(
+        id: 'topic_3',
+        name: '极简风',
+        postCount: 67000,
+        isHot: false,
+        coverImage:
+            'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=200',
+      ),
+      MockTopic(
+        id: 'topic_4',
+        name: '复古风',
+        postCount: 45000,
+        isHot: false,
+        coverImage:
+            'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=200',
+      ),
+      MockTopic(
+        id: 'topic_5',
+        name: '职场穿搭',
+        postCount: 38000,
+        isHot: false,
+        coverImage:
+            'https://images.unsplash.com/photo-1487222477894-8943e31ef7b2?w=200',
+      ),
+      MockTopic(
+        id: 'topic_6',
+        name: '运动风',
+        postCount: 32000,
+        isHot: true,
+        coverImage:
+            'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=200',
+      ),
+      MockTopic(
+        id: 'topic_7',
+        name: '日系',
+        postCount: 28000,
+        isHot: false,
+        coverImage:
+            'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200',
+      ),
+      MockTopic(
+        id: 'topic_8',
+        name: '韩系',
+        postCount: 25000,
+        isHot: false,
+        coverImage:
+            'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=200',
+      ),
+    ];
 
 /// 热门话题响应
-MockResponse<List<String>> get mockHotTopicsResponse => MockResponse(
+MockResponse<List<MockTopic>> get mockHotTopicsResponse => MockResponse(
       code: 200,
       message: '获取热门话题成功',
       data: mockTopicList,
-);
+    );
 
 // ==================== 错误响应 Mock 数据 ====================
 
@@ -1360,4 +1479,4 @@ MockResponse<String> get mockNetworkErrorResponse => MockResponse(
       code: -1,
       message: '网络连接失败，请检查网络设置',
       data: null,
-);
+    );

@@ -256,7 +256,8 @@ class GlassBottomSheet extends StatelessWidget {
           filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(20)),
               gradient: brightness == Brightness.light
                   ? AppColors.glassGradientLight
                   : AppColors.glassGradientDark,
@@ -387,7 +388,8 @@ class GlassActionSheet extends StatelessWidget {
                             child: Text(
                               message!,
                               style: TextStyle(
-                                color: AppColors.secondaryLabelColor(brightness),
+                                color:
+                                    AppColors.secondaryLabelColor(brightness),
                                 fontSize: AppConstants.fontSizeM,
                               ),
                               textAlign: TextAlign.center,
@@ -428,8 +430,9 @@ class GlassActionSheet extends StatelessWidget {
                                       ? AppColors.accent // 黑色
                                       : labelColor),
                               fontSize: AppConstants.fontSizeL,
-                              fontWeight:
-                                  action.isDefault ? FontWeight.w500 : FontWeight.w400, // Medium
+                              fontWeight: action.isDefault
+                                  ? FontWeight.w500
+                                  : FontWeight.w400, // Medium
                               letterSpacing: -0.3,
                             ),
                           ),

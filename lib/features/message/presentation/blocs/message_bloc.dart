@@ -131,7 +131,8 @@ class MessageBloc extends Bloc<MessageEvent, MessageState> {
         return notif;
       }).toList();
 
-      final newUnreadCount = updatedNotifications.where((n) => !n.isRead).length;
+      final newUnreadCount =
+          updatedNotifications.where((n) => !n.isRead).length;
 
       emit(currentState.copyWith(
         notifications: updatedNotifications,

@@ -7,17 +7,19 @@ import '../../../../core/network/dio_client.dart';
 import '../../../../core/storage/secure_storage_helper.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
-import '../datasources/auth_remote_datasource.dart';
+import '../datasources/auth_remote_data_source.dart';
 import '../models/user_model.dart';
 
 @Injectable(as: AuthRepository)
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource remoteDataSource;
   final SecureStorageHelper secureStorage;
+  final DioClient dioClient;
 
   AuthRepositoryImpl({
     required this.remoteDataSource,
     required this.secureStorage,
+    required this.dioClient,
   });
 
   @override
@@ -26,15 +28,29 @@ class AuthRepositoryImpl implements AuthRepository {
     required String smsCode,
   }) async {
     try {
-      final userModel = await remoteDataSource.login(
+      final authResponse = await remoteDataSource.login(
         phone: phone,
-        smsCode: smsCode,
+        code: smsCode,
       );
-      
-      await secureStorage.setToken(userModel.token ?? '');
-      await secureStorage.setRefreshToken(userModel.refreshToken ?? '');
-      
-      return Right(userModel.toEntity());
+
+      await secureStorage.setToken(authResponse.access_token);
+      await secureStorage.setRefreshToken(authResponse.refresh_token);
+      await secureStorage.setUserId(authResponse.user.id.toString());
+
+      // 更新 DioClient 的 token
+      dioClient.updateAuthToken(authResponse.access_token);
+
+      // 将 AuthResponse 转换为 UserEntity
+      return Right(UserEntity(
+        id: authResponse.user.id.toString(),
+        phone: authResponse.user.phone,
+        nickname: authResponse.user.nickname ?? '',
+        avatar: authResponse.user.avatar,
+        token: authResponse.access_token,
+        refreshToken: authResponse.refresh_token,
+        createdAt:
+            DateTime.tryParse(authResponse.user.created_at) ?? DateTime.now(),
+      ));
     } on UnauthorizedException catch (e) {
       return Left(UnauthorizedFailure(message: e.message));
     } on NetworkException catch (e) {
@@ -47,9 +63,15 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Either<Failure, bool>> sendSmsCode(String phone) async {
+  Future<Either<Failure, bool>> sendSmsCode({
+    required String phone,
+    required String type,
+  }) async {
     try {
-      await remoteDataSource.sendSmsCode(phone);
+      await remoteDataSource.sendSmsCode(
+        phone: phone,
+        type: type,
+      );
       return const Right(true);
     } on NetworkException catch (e) {
       return Left(NetworkFailure(message: e.message));
@@ -66,7 +88,11 @@ class AuthRepositoryImpl implements AuthRepository {
     required String code,
   }) async {
     try {
-      await remoteDataSource.verifySmsCode(phone: phone, code: code);
+      await remoteDataSource.verifySmsCode(
+        phone: phone,
+        code: code,
+        type: 'login', // 默认为登录类型
+      );
       return const Right(true);
     } on ValidationException catch (e) {
       return Left(ValidationFailure(message: e.message));
@@ -82,16 +108,30 @@ class AuthRepositoryImpl implements AuthRepository {
     required String nickname,
   }) async {
     try {
-      final userModel = await remoteDataSource.register(
+      final authResponse = await remoteDataSource.register(
         phone: phone,
-        smsCode: smsCode,
+        code: smsCode,
         nickname: nickname,
       );
-      
-      await secureStorage.setToken(userModel.token ?? '');
-      await secureStorage.setRefreshToken(userModel.refreshToken ?? '');
-      
-      return Right(userModel.toEntity());
+
+      await secureStorage.setToken(authResponse.access_token);
+      await secureStorage.setRefreshToken(authResponse.refresh_token);
+      await secureStorage.setUserId(authResponse.user.id.toString());
+
+      // 更新 DioClient 的 token
+      dioClient.updateAuthToken(authResponse.access_token);
+
+      // 将 AuthResponse 转换为 UserEntity
+      return Right(UserEntity(
+        id: authResponse.user.id.toString(),
+        phone: authResponse.user.phone,
+        nickname: authResponse.user.nickname ?? '',
+        avatar: authResponse.user.avatar,
+        token: authResponse.access_token,
+        refreshToken: authResponse.refresh_token,
+        createdAt:
+            DateTime.tryParse(authResponse.user.created_at) ?? DateTime.now(),
+      ));
     } on ServerException catch (e) {
       return Left(ServerFailure(message: e.message));
     } catch (e) {
@@ -104,9 +144,11 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       await remoteDataSource.logout();
       await secureStorage.clearAll();
+      dioClient.updateAuthToken(null);
       return const Right(true);
     } catch (e) {
       await secureStorage.clearAll();
+      dioClient.updateAuthToken(null);
       return const Right(true);
     }
   }
@@ -118,12 +160,34 @@ class AuthRepositoryImpl implements AuthRepository {
       if (token == null || token.isEmpty) {
         return const Right(null);
       }
-      
-      final userModel = await remoteDataSource.getCurrentUser();
-      return Right(userModel.toEntity());
+
+      // 更新 DioClient 的 token
+      dioClient.updateAuthToken(token);
+
+      final userId = await secureStorage.getUserId();
+      if (userId == null || userId.isEmpty) {
+        return const Right(null);
+      }
+
+      final userInfo = await remoteDataSource.getCurrentUser(userId);
+
+      return Right(UserEntity(
+        id: userInfo.id.toString(),
+        phone: userInfo.phone,
+        nickname: userInfo.nickname ?? '',
+        avatar: userInfo.avatar,
+        email: userInfo.email,
+        token: token,
+        refreshToken: await secureStorage.getRefreshToken(),
+        createdAt: DateTime.tryParse(userInfo.created_at) ?? DateTime.now(),
+      ));
     } on UnauthorizedException {
       await secureStorage.clearAll();
       return const Right(null);
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(message: e.message));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message));
     } catch (e) {
       return Left(UnknownFailure(message: e.toString()));
     }
@@ -146,12 +210,9 @@ class AuthRepositoryImpl implements AuthRepository {
     String? bio,
   }) async {
     try {
-      final userModel = await remoteDataSource.updateProfile(
-        nickname: nickname,
-        avatar: avatar,
-        bio: bio,
-      );
-      return Right(userModel.toEntity());
+      // TODO: 实现更新用户信息的逻辑
+      // 暂时抛出未实现异常，等待后端接口实现
+      throw UnimplementedError('updateProfile not yet implemented');
     } on ServerException catch (e) {
       return Left(ServerFailure(message: e.message));
     } catch (e) {
@@ -166,11 +227,15 @@ class AuthRepositoryImpl implements AuthRepository {
       if (refreshToken == null || refreshToken.isEmpty) {
         return const Left(UnauthorizedFailure(message: '未登录'));
       }
-      
-      final userModel = await remoteDataSource.refreshToken(refreshToken);
-      await secureStorage.setToken(userModel.token ?? '');
-      await secureStorage.setRefreshToken(userModel.refreshToken ?? '');
-      
+
+      final refreshResponse = await remoteDataSource.refreshToken(
+        refreshToken: refreshToken,
+      );
+      await secureStorage.setToken(refreshResponse.access_token);
+      // 更新 DioClient 的 token
+      dioClient.updateAuthToken(refreshResponse.access_token);
+      // RefreshTokenResponse 不返回新的 refresh_token，保持原样
+
       return const Right(true);
     } on UnauthorizedException {
       await secureStorage.clearAll();

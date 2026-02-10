@@ -189,7 +189,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             _buildDetailRow('店铺', widget.product.shopName!),
           if (widget.product.platform != null)
             _buildDetailRow('平台', widget.product.platform!),
-          _buildDetailRow('佣金', '¥${widget.product.commission?.toStringAsFixed(2) ?? '0.00'}'),
+          _buildDetailRow('佣金',
+              '¥${widget.product.commission?.toStringAsFixed(2) ?? '0.00'}'),
         ],
       ),
     );

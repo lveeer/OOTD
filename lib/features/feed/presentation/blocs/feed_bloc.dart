@@ -1,15 +1,28 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:dartz/dartz.dart';
+import 'package:injectable/injectable.dart';
+import '../../../../core/errors/failures.dart';
 import '../../domain/entities/post_entity.dart';
-import '../../../../shared/models/user.dart';
-import '../../../../shared/models/media_file.dart';
-import '../../../../shared/models/media_file.dart' show MediaType;
+import '../../domain/usecases/get_feed_usecase.dart';
+import '../../domain/repositories/feed_repository.dart';
 
 part 'feed_event.dart';
 part 'feed_state.dart';
 
+@injectable
 class FeedBloc extends Bloc<FeedEvent, FeedState> {
-  FeedBloc() : super(FeedInitial()) {
+  final GetFeedUseCase getFeedUseCase;
+  final FeedRepository feedRepository;
+
+  int _currentPage = 1;
+  static const int _pageSize = 20;
+  bool _hasMore = true;
+
+  FeedBloc({
+    required this.getFeedUseCase,
+    required this.feedRepository,
+  }) : super(FeedInitial()) {
     on<FeedFetchRequested>(_onFeedFetchRequested);
     on<FeedRefreshRequested>(_onFeedRefreshRequested);
     on<FeedLoadMoreRequested>(_onFeedLoadMoreRequested);
@@ -21,11 +34,20 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
     Emitter<FeedState> emit,
   ) async {
     emit(FeedLoading());
-    
-    await Future.delayed(const Duration(milliseconds: 500));
-    
-    final posts = _generateMockPosts(10);
-    emit(FeedLoaded(posts: posts, hasMore: true));
+
+    final result = await getFeedUseCase(GetFeedParams(
+      page: 1,
+      size: _pageSize,
+    ));
+
+    result.fold(
+      (failure) => emit(FeedError(message: _mapFailureToMessage(failure))),
+      (posts) {
+        _currentPage = 1;
+        _hasMore = posts.length >= _pageSize;
+        emit(FeedLoaded(posts: posts, hasMore: _hasMore));
+      },
+    );
   }
 
   Future<void> _onFeedRefreshRequested(
@@ -38,13 +60,22 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
     } else if (state is FeedRefreshing) {
       currentPosts = (state as FeedRefreshing).posts;
     }
-    
+
     emit(FeedRefreshing(posts: currentPosts));
-    
-    await Future.delayed(const Duration(milliseconds: 500));
-    
-    final posts = _generateMockPosts(10);
-    emit(FeedLoaded(posts: posts, hasMore: true));
+
+    final result = await getFeedUseCase(GetFeedParams(
+      page: 1,
+      size: _pageSize,
+    ));
+
+    result.fold(
+      (failure) => emit(FeedError(message: _mapFailureToMessage(failure))),
+      (posts) {
+        _currentPage = 1;
+        _hasMore = posts.length >= _pageSize;
+        emit(FeedLoaded(posts: posts, hasMore: _hasMore));
+      },
+    );
   }
 
   Future<void> _onFeedLoadMoreRequested(
@@ -52,20 +83,29 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
     Emitter<FeedState> emit,
   ) async {
     if (state is! FeedLoaded) return;
-    
+
     final currentState = state as FeedLoaded;
-    if (currentState.isLoadingMore || !currentState.hasMore) return;
-    
+    if (currentState.isLoadingMore || !_hasMore) return;
+
     emit(currentState.copyWith(isLoadingMore: true));
-    
-    await Future.delayed(const Duration(milliseconds: 500));
-    
-    final newPosts = _generateMockPosts(5);
-    emit(currentState.copyWith(
-      posts: [...currentState.posts, ...newPosts],
-      isLoadingMore: false,
-      hasMore: newPosts.isNotEmpty,
+
+    final result = await getFeedUseCase(GetFeedParams(
+      page: _currentPage + 1,
+      size: _pageSize,
     ));
+
+    result.fold(
+      (failure) => emit(currentState.copyWith(isLoadingMore: false)),
+      (posts) {
+        _currentPage++;
+        _hasMore = posts.length >= _pageSize;
+        emit(currentState.copyWith(
+          posts: [...currentState.posts, ...posts],
+          isLoadingMore: false,
+          hasMore: _hasMore,
+        ));
+      },
+    );
   }
 
   Future<void> _onFeedLikeToggled(
@@ -73,7 +113,7 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
     Emitter<FeedState> emit,
   ) async {
     if (state is! FeedLoaded) return;
-    
+
     final currentState = state as FeedLoaded;
     final updatedPosts = currentState.posts.map((post) {
       if (post.id == event.postId) {
@@ -84,41 +124,36 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
       }
       return post;
     }).toList();
-    
+
     emit(currentState.copyWith(posts: updatedPosts));
   }
 
-  List<PostEntity> _generateMockPosts(int count) {
-    return List.generate(count, (index) {
-      return PostEntity(
-        id: 'post_$index',
-        content: '今日穿搭分享 ${index + 1} #OOTD #时尚',
-        author: User(
-          id: 'user_1',
-          nickname: '时尚达人',
-          avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
-          createdAt: DateTime.now(),
-        ),
-        images: [
-          MediaFile(
-            id: 'img_${index}_0',
-            path: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=400',
-            url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=400',
-            type: MediaType.image,
-            width: 400,
-            height: 533,
-            size: 100000,
-            createdAt: DateTime.now(),
-          ),
-        ],
-        tags: [],
-        likesCount: (index + 1) * 10,
-        commentsCount: (index + 1) * 5,
-        sharesCount: index + 1,
-        isLiked: index % 2 == 0,
-        topics: ['OOTD', '时尚'],
-        createdAt: DateTime.now().subtract(Duration(days: index)),
-      );
-    });
+  String _mapFailureToMessage(Failure failure) {
+    switch (failure.runtimeType) {
+      case ServerFailure:
+        return (failure as ServerFailure).message;
+      case NetworkFailure:
+        return (failure as NetworkFailure).message;
+      case UnauthorizedFailure:
+        return (failure as UnauthorizedFailure).message;
+      case ValidationFailure:
+        return (failure as ValidationFailure).message;
+      case UnknownFailure:
+        return (failure as UnknownFailure).message;
+      case ForbiddenFailure:
+        return (failure as ForbiddenFailure).message;
+      case NotFoundFailure:
+        return (failure as NotFoundFailure).message;
+      case TooManyRequestsFailure:
+        return (failure as TooManyRequestsFailure).message;
+      case CacheFailure:
+        return (failure as CacheFailure).message;
+      case PermissionDeniedFailure:
+        return (failure as PermissionDeniedFailure).message;
+      case NotImplementedFailure:
+        return (failure as NotImplementedFailure).message;
+      default:
+        return failure.message.isNotEmpty ? failure.message : '未知错误';
+    }
   }
 }

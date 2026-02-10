@@ -104,7 +104,8 @@ class GlassListTile extends StatelessWidget {
     final secondaryLabelColor = AppColors.secondaryLabelColor(brightness);
 
     return GlassCard(
-      padding: contentPadding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: contentPadding ??
+          const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       borderRadius: AppTheme.buttonRadius,
       onTap: onTap,

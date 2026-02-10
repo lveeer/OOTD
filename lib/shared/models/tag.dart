@@ -46,7 +46,10 @@ class Tag extends Equatable {
     return {
       'id': id,
       'imageIndex': imageIndex,
-      'relativePosition': {'dx': relativePosition.dx, 'dy': relativePosition.dy},
+      'relativePosition': {
+        'dx': relativePosition.dx,
+        'dy': relativePosition.dy
+      },
       'product': product,
       'createdAt': createdAt.toIso8601String(),
     };

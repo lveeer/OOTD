@@ -5,17 +5,20 @@ class AppDateUtils {
   static const String defaultTimeFormat = 'HH:mm:ss';
   static const String defaultDateTimeFormat = 'yyyy-MM-dd HH:mm:ss';
 
-  static String formatDate(DateTime? date, {String format = defaultDateFormat}) {
+  static String formatDate(DateTime? date,
+      {String format = defaultDateFormat}) {
     if (date == null) return '';
     return DateFormat(format).format(date);
   }
 
-  static String formatTime(DateTime? date, {String format = defaultTimeFormat}) {
+  static String formatTime(DateTime? date,
+      {String format = defaultTimeFormat}) {
     if (date == null) return '';
     return DateFormat(format).format(date);
   }
 
-  static String formatDateTime(DateTime? date, {String format = defaultDateTimeFormat}) {
+  static String formatDateTime(DateTime? date,
+      {String format = defaultDateTimeFormat}) {
     if (date == null) return '';
     return DateFormat(format).format(date);
   }
@@ -55,7 +58,8 @@ class AppDateUtils {
         date.day == yesterday.day;
   }
 
-  static DateTime? parseDate(String? dateStr, {String format = defaultDateFormat}) {
+  static DateTime? parseDate(String? dateStr,
+      {String format = defaultDateFormat}) {
     if (dateStr == null || dateStr.isEmpty) return null;
     try {
       return DateFormat(format).parse(dateStr);

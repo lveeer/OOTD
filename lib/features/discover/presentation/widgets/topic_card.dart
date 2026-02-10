@@ -51,7 +51,8 @@ class TopicCard extends StatelessWidget {
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) {
                           return Container(
-                            color: AppColors.secondaryBackgroundColor(brightness),
+                            color:
+                                AppColors.secondaryBackgroundColor(brightness),
                           );
                         },
                       ),
@@ -71,7 +72,8 @@ class TopicCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: AppColors.accent,
-                          borderRadius: BorderRadius.circular(AppConstants.radiusS),
+                          borderRadius:
+                              BorderRadius.circular(AppConstants.radiusS),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,

@@ -88,18 +88,19 @@ class ImagePickerService {
       );
 
       final imageBytes = await compressedFile.readAsBytes();
-              final codec = await ui.instantiateImageCodec(imageBytes);
-              final frame = await codec.getNextFrame();
-      
-              return MediaFile(
-                id: image.name,
-                path: compressedFile.path,
-                type: MediaType.image,
-                width: frame.image.width,
-                height: frame.image.height,
-                size: imageBytes.length,
-                createdAt: DateTime.now(),
-              );    } catch (e) {
+      final codec = await ui.instantiateImageCodec(imageBytes);
+      final frame = await codec.getNextFrame();
+
+      return MediaFile(
+        id: image.name,
+        path: compressedFile.path,
+        type: MediaType.image,
+        width: frame.image.width,
+        height: frame.image.height,
+        size: imageBytes.length,
+        createdAt: DateTime.now(),
+      );
+    } catch (e) {
       AppLogger.error('Failed to pick image', tag: 'ImagePicker');
       throw UnknownException(message: '选择图片失败');
     }
@@ -129,18 +130,19 @@ class ImagePickerService {
       );
 
       final imageBytes = await compressedFile.readAsBytes();
-              final codec = await ui.instantiateImageCodec(imageBytes);
-              final frame = await codec.getNextFrame();
-      
-              return MediaFile(
-                id: photo.name,
-                path: compressedFile.path,
-                type: MediaType.image,
-                width: frame.image.width,
-                height: frame.image.height,
-                size: imageBytes.length,
-                createdAt: DateTime.now(),
-              );    } catch (e) {
+      final codec = await ui.instantiateImageCodec(imageBytes);
+      final frame = await codec.getNextFrame();
+
+      return MediaFile(
+        id: photo.name,
+        path: compressedFile.path,
+        type: MediaType.image,
+        width: frame.image.width,
+        height: frame.image.height,
+        size: imageBytes.length,
+        createdAt: DateTime.now(),
+      );
+    } catch (e) {
       AppLogger.error('Failed to take photo', tag: 'ImagePicker');
       throw UnknownException(message: '拍照失败');
     }
@@ -165,7 +167,8 @@ class ImagePickerService {
 
       return compressedFile as File? ?? file;
     } catch (e) {
-      AppLogger.warning('Failed to compress image, using original', tag: 'ImagePicker');
+      AppLogger.warning('Failed to compress image, using original',
+          tag: 'ImagePicker');
       return file;
     }
   }
@@ -174,7 +177,8 @@ class ImagePickerService {
     int maxCount = AppConstants.maxImageCount,
   }) async {
     try {
-      final PermissionState permission = await PhotoManager.requestPermissionExtend();
+      final PermissionState permission =
+          await PhotoManager.requestPermissionExtend();
       if (!permission.isAuth) {
         throw PermissionDeniedException(message: '请授权访问相册');
       }
@@ -196,7 +200,8 @@ class ImagePickerService {
         mediaFiles.add(MediaFile(
           id: asset.id,
           path: file.path,
-          type: asset.type == AssetType.image ? MediaType.image : MediaType.video,
+          type:
+              asset.type == AssetType.image ? MediaType.image : MediaType.video,
           width: frame.image.width,
           height: frame.image.height,
           size: imageBytes.length,

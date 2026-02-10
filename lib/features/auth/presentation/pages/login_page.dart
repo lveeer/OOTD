@@ -7,6 +7,8 @@ import '../../../../core/mock/mock_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../blocs/auth_bloc.dart';
+import 'register_page.dart';
+import '../../../../main.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -19,7 +21,7 @@ class _LoginPageState extends State<LoginPage> {
   final _phoneController = TextEditingController();
   final _smsCodeController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-  
+
   bool _canSendSms = true;
   int _countdown = 60;
   String? _phoneError;
@@ -36,15 +38,15 @@ class _LoginPageState extends State<LoginPage> {
       _canSendSms = false;
       _countdown = 60;
     });
-    
+
     Future.doWhile(() async {
       await Future.delayed(const Duration(seconds: 1));
       if (!mounted) return false;
-      
+
       setState(() {
         _countdown--;
       });
-      
+
       if (_countdown <= 0) {
         setState(() {
           _canSendSms = true;
@@ -61,23 +63,30 @@ class _LoginPageState extends State<LoginPage> {
       setState(() {
         _phoneError = '请输入正确的手机号';
       });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('请输入正确的手机号')),
+      );
       return;
     }
-    
+
     setState(() {
       _phoneError = null;
     });
-    
-    context.read<AuthBloc>().add(SendSmsCodeRequested(phone: phone));
+
+    context.read<AuthBloc>().add(SendSmsCodeRequested(
+          phone: phone,
+          type: 'login',
+        ));
   }
 
   void _login() {
-    if (_formKey.currentState?.validate() ?? false) {
-      context.read<AuthBloc>().add(LoginRequested(
-        phone: _phoneController.text.trim(),
-        smsCode: _smsCodeController.text.trim(),
-      ));
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
     }
+    context.read<AuthBloc>().add(LoginRequested(
+          phone: _phoneController.text.trim(),
+          smsCode: _smsCodeController.text.trim(),
+        ));
   }
 
   @override
@@ -95,6 +104,13 @@ class _LoginPageState extends State<LoginPage> {
             if (state is AuthError) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(state.message)),
+              );
+            }
+            if (state is AuthAuthenticated) {
+              // 登录成功，清空导航栈并返回主页面
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const MainScreen()),
+                (route) => false,
               );
             }
           },
@@ -155,6 +171,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     const SizedBox(height: AppConstants.spacingM),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: TextFormField(
@@ -168,6 +185,10 @@ class _LoginPageState extends State<LoginPage> {
                               labelText: '验证码',
                               hintText: '请输入验证码',
                               prefixIcon: Icon(PhosphorIcons.shieldCheck()),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 16,
+                              ),
                             ),
                             validator: (value) {
                               if (value == null || value.isEmpty) {
@@ -180,13 +201,55 @@ class _LoginPageState extends State<LoginPage> {
                             },
                           ),
                         ),
-                        const SizedBox(width: AppConstants.spacingM),
-                        AppButton(
-                          text: _canSendSms ? '获取验证码' : '${_countdown}s',
-                          onPressed: _canSendSms ? _sendSmsCode : null,
-                          type: AppButtonType.outline,
-                          width: 120,
-                          isLoading: state is SmsCodeSending,
+                        const SizedBox(width: 12),
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: _canSendSms ? _sendSmsCode : null,
+                            borderRadius: BorderRadius.circular(8),
+                            splashColor: _canSendSms
+                                ? AppColors.accent.withOpacity(0.1)
+                                : Colors.transparent,
+                            child: Container(
+                              height: 56,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: _canSendSms
+                                      ? AppColors.accent
+                                      : AppColors.grey300,
+                                  width: 1.5,
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Center(
+                                child: state is SmsCodeSending
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: AppColors.accent,
+                                        ),
+                                      )
+                                    : Text(
+                                        _canSendSms
+                                            ? '获取验证码'
+                                            : '${_countdown}s',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: _canSendSms
+                                              ? AppColors.accent
+                                              : AppColors.grey400,
+                                          fontWeight: _canSendSms
+                                              ? FontWeight.w500
+                                              : FontWeight.normal,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -197,6 +260,20 @@ class _LoginPageState extends State<LoginPage> {
                       type: AppButtonType.primary,
                       isLoading: state is AuthLoading,
                       isFullWidth: true,
+                    ),
+                    const SizedBox(height: AppConstants.spacingM),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const RegisterPage(),
+                          ),
+                        );
+                      },
+                      child: const Text('还没有账号？去注册'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.grey600,
+                      ),
                     ),
                     if (MockConfig.enabled) ...[
                       const SizedBox(height: AppConstants.spacingM),

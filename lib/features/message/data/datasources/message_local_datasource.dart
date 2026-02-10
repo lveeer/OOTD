@@ -1,4 +1,5 @@
 import 'package:injectable/injectable.dart';
+import '../../../../core/mock/mock_config.dart';
 import '../../domain/entities/message_entity.dart';
 import '../../../../shared/models/message.dart';
 
@@ -25,7 +26,7 @@ abstract class MessageLocalDataSource {
   });
 }
 
-/// 消息本地数据源实现（Mock 数据）
+/// 消息本地数据源实现
 @Injectable(as: MessageLocalDataSource)
 class MessageLocalDataSourceImpl implements MessageLocalDataSource {
   // 缓存已发送的消息
@@ -35,6 +36,13 @@ class MessageLocalDataSourceImpl implements MessageLocalDataSource {
 
   @override
   Future<List<ConversationEntity>> getConversations() async {
+    if (!MockConfig.enabled) {
+      // 非Mock模式，返回空列表（等待WebSocket实现）
+      await Future.delayed(const Duration(milliseconds: 100));
+      return [];
+    }
+
+    // Mock模式，返回模拟数据
     await Future.delayed(const Duration(milliseconds: 300));
 
     return [
@@ -42,7 +50,8 @@ class MessageLocalDataSourceImpl implements MessageLocalDataSource {
         id: 'conv_1',
         otherUserId: 'user_2',
         otherUserName: '时尚博主小美',
-        otherUserAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100',
+        otherUserAvatar:
+            'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100',
         lastMessage: MessageEntity(
           id: 'msg_1',
           conversationId: 'conv_1',
@@ -59,7 +68,8 @@ class MessageLocalDataSourceImpl implements MessageLocalDataSource {
         id: 'conv_2',
         otherUserId: 'user_3',
         otherUserName: '穿搭达人',
-        otherUserAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100',
+        otherUserAvatar:
+            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100',
         lastMessage: MessageEntity(
           id: 'msg_2',
           conversationId: 'conv_2',
@@ -76,7 +86,8 @@ class MessageLocalDataSourceImpl implements MessageLocalDataSource {
         id: 'conv_3',
         otherUserId: 'user_4',
         otherUserName: '服装设计师',
-        otherUserAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
+        otherUserAvatar:
+            'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
         lastMessage: MessageEntity(
           id: 'msg_3',
           conversationId: 'conv_3',
@@ -97,6 +108,13 @@ class MessageLocalDataSourceImpl implements MessageLocalDataSource {
     required String conversationId,
     int limit = 20,
   }) async {
+    if (!MockConfig.enabled) {
+      // 非Mock模式，返回空列表（等待WebSocket实现）
+      await Future.delayed(const Duration(milliseconds: 100));
+      return [];
+    }
+
+    // Mock模式，返回模拟数据
     await Future.delayed(const Duration(milliseconds: 300));
 
     // 如果缓存中有消息，返回缓存消息
@@ -192,6 +210,13 @@ class MessageLocalDataSourceImpl implements MessageLocalDataSource {
 
   @override
   Future<List<NotificationEntity>> getNotifications() async {
+    if (!MockConfig.enabled) {
+      // 非Mock模式，返回空列表（等待WebSocket实现）
+      await Future.delayed(const Duration(milliseconds: 100));
+      return [];
+    }
+
+    // Mock模式，返回模拟数据
     await Future.delayed(const Duration(milliseconds: 300));
 
     return [
@@ -202,7 +227,8 @@ class MessageLocalDataSourceImpl implements MessageLocalDataSource {
         content: '时尚博主小美 赞了你的穿搭',
         actorId: 'user_2',
         actorName: '时尚博主小美',
-        actorAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100',
+        actorAvatar:
+            'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100',
         postId: 'post_1',
         createdAt: DateTime.now().subtract(const Duration(minutes: 10)),
         isRead: false,
@@ -214,7 +240,8 @@ class MessageLocalDataSourceImpl implements MessageLocalDataSource {
         content: '穿搭达人：这套搭配太棒了！求链接',
         actorId: 'user_3',
         actorName: '穿搭达人',
-        actorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100',
+        actorAvatar:
+            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100',
         postId: 'post_1',
         createdAt: DateTime.now().subtract(const Duration(hours: 1)),
         isRead: false,
@@ -226,7 +253,8 @@ class MessageLocalDataSourceImpl implements MessageLocalDataSource {
         content: '服装设计师 关注了你',
         actorId: 'user_4',
         actorName: '服装设计师',
-        actorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
+        actorAvatar:
+            'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
         createdAt: DateTime.now().subtract(const Duration(hours: 3)),
         isRead: true,
       ),

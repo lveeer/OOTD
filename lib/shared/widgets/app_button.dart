@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/constants/app_constants.dart';
@@ -7,11 +6,11 @@ import '../../core/constants/app_constants.dart';
 /// 极简白灰风格按钮组件
 /// 黑底白字 / 白底黑框 / 纯文字风格
 enum AppButtonType {
-  primary,   // 黑底白字
+  primary, // 黑底白字
   secondary, // 白底黑框
-  outline,   // 白底黑框（与 secondary 相同）
-  text,      // 纯文字
-  glass,     // 移除，改为 secondary
+  outline, // 白底黑框（与 secondary 相同）
+  text, // 纯文字
+  glass, // 移除，改为 secondary
 }
 
 class AppButton extends StatelessWidget {
@@ -85,7 +84,7 @@ class AppButton extends StatelessWidget {
       onPressed: _isEnabled ? _handlePress : null,
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.accent, // 黑底
-        foregroundColor: Colors.white,     // 白字
+        foregroundColor: Colors.white, // 白字
         disabledBackgroundColor: brightness == Brightness.light
             ? AppColors.lightTertiaryFill
             : AppColors.darkTertiaryFill,
@@ -140,7 +139,7 @@ class AppButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(borderRadius),
         ),
         side: BorderSide(
-          color: _isEnabled 
+          color: _isEnabled
               ? AppColors.labelColor(brightness) // 黑色/白色边框
               : (brightness == Brightness.light
                   ? AppColors.lightTertiaryFill

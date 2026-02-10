@@ -9,7 +9,10 @@ abstract class AuthRepository {
     required String smsCode,
   });
 
-  Future<Either<Failure, bool>> sendSmsCode(String phone);
+  Future<Either<Failure, bool>> sendSmsCode({
+    required String phone,
+    required String type,
+  });
 
   Future<Either<Failure, bool>> verifySmsCode({
     required String phone,
