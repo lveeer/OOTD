@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/di/injection_container.dart' as di;
 import '../../../../shared/widgets/loading_widget.dart';
+import '../../domain/usecases/follow_topic.dart';
+import '../../domain/usecases/unfollow_topic.dart';
 
 class TopicDetailPage extends StatefulWidget {
   final String topicId;
@@ -56,11 +59,29 @@ class _TopicDetailPageState extends State<TopicDetailPage> {
     });
   }
 
-  void _toggleFollow() {
+  void _toggleFollow() async {
     setState(() {
       _isFollowing = !_isFollowing;
     });
-    // TODO: 实现关注/取消关注逻辑
+
+    final topicId = int.tryParse(widget.topicId);
+    if (topicId == null) return;
+
+    try {
+      final followTopic = di.getIt<FollowTopic>();
+      final unfollowTopic = di.getIt<UnfollowTopic>();
+
+      if (_isFollowing) {
+        await followTopic.call(FollowTopicParams(topicId: topicId));
+      } else {
+        await unfollowTopic.call(UnfollowTopicParams(topicId: topicId));
+      }
+    } catch (e) {
+      // 如果失败，恢复状态
+      setState(() {
+        _isFollowing = !_isFollowing;
+      });
+    }
   }
 
   void _onRefresh() {
@@ -98,7 +119,8 @@ class _TopicDetailPageState extends State<TopicDetailPage> {
                         ],
                       ),
                     ),
-                    background: _topicDetail?.coverImage != null
+                    background: _topicDetail?.coverImage != null &&
+                            _topicDetail!.coverImage!.isNotEmpty
                         ? Image.network(
                             _topicDetail!.coverImage!,
                             fit: BoxFit.cover,
@@ -319,6 +341,9 @@ class _TopicDetailPageState extends State<TopicDetailPage> {
 
   Widget _buildTabItem(BuildContext context, String label, int index) {
     // TODO: 实现标签切换逻辑
+    final labelColor = Theme.of(context).colorScheme.primary;
+    final secondaryLabelColor = Theme.of(context).colorScheme.onSurface.withOpacity(0.6);
+    
     return Container(
       padding: const EdgeInsets.symmetric(vertical: AppConstants.spacingM),
       decoration: BoxDecoration(
@@ -391,5 +416,5 @@ class TopicDetail {
     required this.status,
     required this.createdAt,
     required this.updatedAt,
-  );
+  });
 }

@@ -1,14 +1,13 @@
 import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
-import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/storage/hive_helper.dart';
 import '../../../../core/storage/secure_storage_helper.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_data_source.dart';
-import '../models/user_model.dart';
 
 @Injectable(as: AuthRepository)
 class AuthRepositoryImpl implements AuthRepository {
@@ -41,7 +40,7 @@ class AuthRepositoryImpl implements AuthRepository {
       dioClient.updateAuthToken(authResponse.access_token);
 
       // 将 AuthResponse 转换为 UserEntity
-      return Right(UserEntity(
+      final userEntity = UserEntity(
         id: authResponse.user.id.toString(),
         phone: authResponse.user.phone,
         nickname: authResponse.user.nickname ?? '',
@@ -58,7 +57,12 @@ class AuthRepositoryImpl implements AuthRepository {
         createdAt:
             DateTime.tryParse(authResponse.user.created_at) ?? DateTime.now(),
         updatedAt: DateTime.tryParse(authResponse.user.updated_at),
-      ));
+      );
+
+      // 保存用户信息到缓存
+      await _saveUserToCache(userEntity);
+
+      return Right(userEntity);
     } on UnauthorizedException catch (e) {
       return Left(UnauthorizedFailure(message: e.message));
     } on NetworkException catch (e) {
@@ -130,7 +134,7 @@ class AuthRepositoryImpl implements AuthRepository {
       dioClient.updateAuthToken(authResponse.access_token);
 
       // 将 AuthResponse 转换为 UserEntity
-      return Right(UserEntity(
+      final userEntity = UserEntity(
         id: authResponse.user.id.toString(),
         phone: authResponse.user.phone,
         nickname: authResponse.user.nickname ?? '',
@@ -147,7 +151,12 @@ class AuthRepositoryImpl implements AuthRepository {
         createdAt:
             DateTime.tryParse(authResponse.user.created_at) ?? DateTime.now(),
         updatedAt: DateTime.tryParse(authResponse.user.updated_at),
-      ));
+      );
+
+      // 保存用户信息到缓存
+      await _saveUserToCache(userEntity);
+
+      return Right(userEntity);
     } on ServerException catch (e) {
       return Left(ServerFailure(message: e.message));
     } catch (e) {
@@ -160,10 +169,12 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       await remoteDataSource.logout();
       await secureStorage.clearAll();
+      await HiveHelper.instance.removeUserValue('current_user');
       dioClient.updateAuthToken(null);
       return const Right(true);
     } catch (e) {
       await secureStorage.clearAll();
+      await HiveHelper.instance.removeUserValue('current_user');
       dioClient.updateAuthToken(null);
       return const Right(true);
     }
@@ -187,7 +198,8 @@ class AuthRepositoryImpl implements AuthRepository {
 
       final userInfo = await remoteDataSource.getCurrentUser(userId);
 
-      return Right(UserEntity(
+      // 成功获取用户信息，保存到缓存
+      final userEntity = UserEntity(
         id: userInfo.id.toString(),
         phone: userInfo.phone,
         nickname: userInfo.nickname ?? '',
@@ -203,16 +215,78 @@ class AuthRepositoryImpl implements AuthRepository {
         isVerified: userInfo.is_verified,
         createdAt: DateTime.tryParse(userInfo.created_at) ?? DateTime.now(),
         updatedAt: DateTime.tryParse(userInfo.updated_at),
-      ));
+      );
+
+      // 保存用户信息到Hive缓存
+      await _saveUserToCache(userEntity);
+
+      return Right(userEntity);
     } on UnauthorizedException {
-      await secureStorage.clearAll();
-      return const Right(null);
+      // Token 过期时尝试刷新 token
+      final refreshResult = await refreshToken();
+      return refreshResult.fold(
+        (failure) {
+          // 刷新失败才清除 token（真正的认证失败）
+          secureStorage.clearAll();
+          return const Right(null);
+        },
+        (success) async {
+          // 刷新成功后重新获取用户信息
+          return getCurrentUser();
+        },
+      );
     } on NetworkException catch (e) {
+      // 网络错误时尝试使用缓存的用户信息
+      final cachedUser = await _getCachedUser();
+      if (cachedUser != null) {
+        return Right(cachedUser);
+      }
       return Left(NetworkFailure(message: e.message));
     } on ServerException catch (e) {
+      // 服务器错误时尝试使用缓存的用户信息
+      final cachedUser = await _getCachedUser();
+      if (cachedUser != null) {
+        return Right(cachedUser);
+      }
       return Left(ServerFailure(message: e.message));
     } catch (e) {
+      // 未知错误时尝试使用缓存的用户信息
+      final cachedUser = await _getCachedUser();
+      if (cachedUser != null) {
+        return Right(cachedUser);
+      }
       return Left(UnknownFailure(message: e.toString()));
+    }
+  }
+
+  /// 从缓存获取用户信息
+  Future<UserEntity?> _getCachedUser() async {
+    try {
+      final token = await secureStorage.getToken();
+      final refreshToken = await secureStorage.getRefreshToken();
+      if (token == null) return null;
+
+      final cachedUserData = HiveHelper.instance.getUserValue<Map>('current_user');
+      if (cachedUserData != null) {
+        return UserEntity.fromJson(
+          cachedUserData.map((key, value) => MapEntry(key.toString(), value)),
+          token: token,
+          refreshToken: refreshToken,
+        );
+      }
+
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /// 保存用户信息到缓存
+  Future<void> _saveUserToCache(UserEntity user) async {
+    try {
+      await HiveHelper.instance.setUserValue('current_user', user.toJson());
+    } catch (e) {
+      // 缓存保存失败不影响主流程
     }
   }
 
@@ -233,11 +307,39 @@ class AuthRepositoryImpl implements AuthRepository {
     String? bio,
   }) async {
     try {
-      // TODO: 实现更新用户信息的逻辑
-      // 暂时抛出未实现异常，等待后端接口实现
-      throw UnimplementedError('updateProfile not yet implemented');
+      final userId = await secureStorage.getUserId();
+      if (userId == null || userId.isEmpty) {
+        return const Left(UnauthorizedFailure(message: '用户未登录'));
+      }
+
+      final userInfo = await remoteDataSource.updateProfile(
+        userId: userId,
+        nickname: nickname,
+        avatar: avatar,
+        bio: bio,
+      );
+
+      return Right(UserEntity(
+        id: userInfo.id.toString(),
+        phone: userInfo.phone,
+        nickname: userInfo.nickname ?? '',
+        avatar: userInfo.avatar,
+        background: userInfo.background,
+        bio: userInfo.bio,
+        email: userInfo.email,
+        token: await secureStorage.getToken(),
+        refreshToken: await secureStorage.getRefreshToken(),
+        followersCount: userInfo.followers_count,
+        followingCount: userInfo.following_count,
+        postsCount: userInfo.posts_count,
+        isVerified: userInfo.is_verified,
+        createdAt: DateTime.tryParse(userInfo.created_at) ?? DateTime.now(),
+        updatedAt: DateTime.tryParse(userInfo.updated_at),
+      ));
     } on ServerException catch (e) {
       return Left(ServerFailure(message: e.message));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(message: e.message));
     } catch (e) {
       return Left(UnknownFailure(message: e.toString()));
     }

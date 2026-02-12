@@ -7,6 +7,11 @@ import '../../domain/entities/topic_entity.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/entities/post_entity.dart';
 import '../../domain/repositories/discover_repository.dart';
+import '../../domain/usecases/get_topics.dart';
+import '../../domain/usecases/get_topic_detail.dart';
+import '../../domain/usecases/search_topics.dart';
+import '../../domain/usecases/follow_topic.dart';
+import '../../domain/usecases/unfollow_topic.dart';
 
 part 'discover_event.dart';
 part 'discover_state.dart';
@@ -14,13 +19,29 @@ part 'discover_state.dart';
 @injectable
 class DiscoverBloc extends Bloc<DiscoverEvent, DiscoverState> {
   final DiscoverRepository repository;
+  final GetTopics getTopics;
+  final GetTopicDetail getTopicDetail;
+  final SearchTopics searchTopics;
+  final FollowTopic followTopic;
+  final UnfollowTopic unfollowTopic;
 
-  DiscoverBloc(this.repository) : super(DiscoverInitial()) {
+  DiscoverBloc(
+    this.repository,
+    this.getTopics,
+    this.getTopicDetail,
+    this.searchTopics,
+    this.followTopic,
+    this.unfollowTopic,
+  ) : super(DiscoverInitial()) {
     on<DiscoverFetchRequested>(_onDiscoverFetchRequested);
     on<DiscoverRefreshRequested>(_onDiscoverRefreshRequested);
     on<DiscoverSearchRequested>(_onDiscoverSearchRequested);
     on<DiscoverTopicToggled>(_onDiscoverTopicToggled);
     on<DiscoverUserFollowToggled>(_onDiscoverUserFollowToggled);
+    on<DiscoverTopicsFetchRequested>(_onDiscoverTopicsFetchRequested);
+    on<DiscoverTopicDetailFetchRequested>(_onDiscoverTopicDetailFetchRequested);
+    on<DiscoverTopicsSearchRequested>(_onDiscoverTopicsSearchRequested);
+    on<DiscoverTopicFollowToggled>(_onDiscoverTopicFollowToggled);
   }
 
   Future<void> _onDiscoverFetchRequested(
@@ -53,7 +74,6 @@ class DiscoverBloc extends Bloc<DiscoverEvent, DiscoverState> {
                   recommendedUsers: users,
                   trendingPosts: posts,
                   followedTopics: const {},
-                  followedUsers: const {},
                 ));
               },
             );
@@ -75,7 +95,6 @@ class DiscoverBloc extends Bloc<DiscoverEvent, DiscoverState> {
       recommendedUsers: currentState.recommendedUsers,
       trendingPosts: currentState.trendingPosts,
       followedTopics: currentState.followedTopics,
-      followedUsers: currentState.followedUsers,
     ));
 
     final results = await Future.wait([
@@ -143,22 +162,27 @@ class DiscoverBloc extends Bloc<DiscoverEvent, DiscoverState> {
     if (state is! DiscoverLoaded) return;
 
     final currentState = state as DiscoverLoaded;
-    final updatedFollowedUsers = Set<String>.from(currentState.followedUsers);
-    final isFollowing = updatedFollowedUsers.contains(event.userId);
+    final userIndex = currentState.recommendedUsers.indexWhere((u) => u.id == event.userId);
 
-    final result = isFollowing
-        ? await repository.unfollowUser(event.userId)
-        : await repository.followUser(event.userId);
+    if (userIndex == -1) return;
+
+    final user = currentState.recommendedUsers[userIndex];
+
+    final result = user.isFollowing
+        ? await repository.unfollowUser(user.id)
+        : await repository.followUser(user.id);
 
     result.fold(
       (failure) => emit(DiscoverError(message: _mapFailureToMessage(failure))),
       (_) {
-        if (isFollowing) {
-          updatedFollowedUsers.remove(event.userId);
-        } else {
-          updatedFollowedUsers.add(event.userId);
-        }
-        emit(currentState.copyWith(followedUsers: updatedFollowedUsers));
+        final updatedUsers = List<UserEntity>.from(currentState.recommendedUsers);
+        updatedUsers[userIndex] = user.copyWith(
+          isFollowing: !user.isFollowing,
+          followersCount: user.isFollowing
+              ? user.followersCount - 1
+              : user.followersCount + 1,
+        );
+        emit(currentState.copyWith(recommendedUsers: updatedUsers));
       },
     );
   }
@@ -188,5 +212,107 @@ class DiscoverBloc extends Bloc<DiscoverEvent, DiscoverState> {
       default:
         return failure.message.isNotEmpty ? failure.message : '未知错误';
     }
+  }
+
+  Future<void> _onDiscoverTopicsFetchRequested(
+    DiscoverTopicsFetchRequested event,
+    Emitter<DiscoverState> emit,
+  ) async {
+    final result = await getTopics(
+      GetTopicsParams(page: event.page, size: event.size),
+    );
+    result.fold(
+      (failure) => emit(DiscoverError(message: _mapFailureToMessage(failure))),
+      (topics) {
+        if (state is DiscoverLoaded) {
+          emit((state as DiscoverLoaded).copyWith(topics: topics));
+        } else {
+          emit(DiscoverLoaded(
+            topics: topics,
+            recommendedUsers: const [],
+            trendingPosts: const [],
+            followedTopics: const {},
+          ));
+        }
+      },
+    );
+  }
+
+  Future<void> _onDiscoverTopicDetailFetchRequested(
+    DiscoverTopicDetailFetchRequested event,
+    Emitter<DiscoverState> emit,
+  ) async {
+    final result = await getTopicDetail(
+      GetTopicDetailParams(topicId: event.topicId),
+    );
+    result.fold(
+      (failure) => emit(DiscoverError(message: _mapFailureToMessage(failure))),
+      (topic) {
+        // 更新话题列表中的对应话题
+        if (state is DiscoverLoaded) {
+          final currentState = state as DiscoverLoaded;
+          final updatedTopics = currentState.topics.map((t) {
+            return t.id == topic.id.toString() ? topic : t;
+          }).toList();
+          emit(currentState.copyWith(topics: updatedTopics));
+        }
+      },
+    );
+  }
+
+  Future<void> _onDiscoverTopicsSearchRequested(
+    DiscoverTopicsSearchRequested event,
+    Emitter<DiscoverState> emit,
+  ) async {
+    final result = await searchTopics(
+      SearchTopicsParams(
+        keyword: event.keyword,
+        page: event.page,
+        size: event.size,
+      ),
+    );
+    result.fold(
+      (failure) => emit(DiscoverError(message: _mapFailureToMessage(failure))),
+      (topics) {
+        if (state is DiscoverLoaded) {
+          emit((state as DiscoverLoaded).copyWith(topics: topics));
+        } else {
+          emit(DiscoverLoaded(
+            topics: topics,
+            recommendedUsers: const [],
+            trendingPosts: const [],
+            followedTopics: const {},
+          ));
+        }
+      },
+    );
+  }
+
+  Future<void> _onDiscoverTopicFollowToggled(
+    DiscoverTopicFollowToggled event,
+    Emitter<DiscoverState> emit,
+  ) async {
+    if (state is! DiscoverLoaded) return;
+
+    final currentState = state as DiscoverLoaded;
+    final updatedFollowedTopics = Set<String>.from(currentState.followedTopics);
+    final topicIdStr = event.topicId.toString();
+    final isFollowing = updatedFollowedTopics.contains(topicIdStr);
+
+    final result = isFollowing
+        ? await unfollowTopic(UnfollowTopicParams(topicId: event.topicId))
+        : await followTopic(FollowTopicParams(topicId: event.topicId));
+
+    result.fold(
+      (failure) => emit(DiscoverError(message: _mapFailureToMessage(failure))),
+      (_) {
+        if (isFollowing) {
+          updatedFollowedTopics.remove(topicIdStr);
+        } else {
+          updatedFollowedTopics.add(topicIdStr);
+        }
+        emit(currentState.copyWith(followedTopics: updatedFollowedTopics));
+      },
+    );
   }
 }

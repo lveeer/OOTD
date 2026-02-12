@@ -39,15 +39,19 @@ class TrendingPostCard extends StatelessWidget {
               ),
               child: AspectRatio(
                 aspectRatio: 3.0 / 4.0,
-                child: Image.network(
-                  post.images.isNotEmpty ? post.images[0] : '',
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      color: AppColors.secondaryBackgroundColor(brightness),
-                    );
-                  },
-                ),
+                child: post.images.isNotEmpty && post.images[0].isNotEmpty
+                    ? Image.network(
+                        post.images[0],
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            color: AppColors.secondaryBackgroundColor(brightness),
+                          );
+                        },
+                      )
+                    : Container(
+                        color: AppColors.secondaryBackgroundColor(brightness),
+                      ),
               ),
             ),
             Padding(
@@ -71,20 +75,28 @@ class TrendingPostCard extends StatelessWidget {
                       ClipRRect(
                         borderRadius:
                             BorderRadius.circular(AppConstants.radiusS),
-                        child: Image.network(
-                          post.author.avatar,
-                          width: 16,
-                          height: 16,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Container(
-                              width: 16,
-                              height: 16,
-                              color: AppColors.secondaryBackgroundColor(
-                                  brightness),
-                            );
-                          },
-                        ),
+                        child: post.author.avatar != null &&
+                                post.author.avatar!.isNotEmpty
+                            ? Image.network(
+                                post.author.avatar!,
+                                width: 16,
+                                height: 16,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Container(
+                                    width: 16,
+                                    height: 16,
+                                    color: AppColors.secondaryBackgroundColor(
+                                        brightness),
+                                  );
+                                },
+                              )
+                            : Container(
+                                width: 16,
+                                height: 16,
+                                color: AppColors.secondaryBackgroundColor(
+                                    brightness),
+                              ),
                       ),
                       const SizedBox(width: 4),
                       Expanded(

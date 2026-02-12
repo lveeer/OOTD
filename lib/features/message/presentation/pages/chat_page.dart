@@ -3,8 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
+import 'package:injectable/injectable.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/storage/secure_storage_helper.dart';
 import '../../../../shared/models/message.dart';
 import '../../../../shared/widgets/loading_widget.dart';
 import '../blocs/chat_bloc.dart';
@@ -36,11 +38,14 @@ class _ChatPageState extends State<ChatPage> {
   final RefreshController _refreshController =
       RefreshController(initialRefresh: false);
   late ChatBloc _chatBloc;
+  final SecureStorageHelper _secureStorageHelper = SecureStorageHelper();
+  String? _currentUserId;
 
   @override
   void initState() {
     super.initState();
     _chatBloc = context.read<ChatBloc>();
+    _loadCurrentUserId();
     _chatBloc.add(
       ChatLoadMessagesRequested(
         conversationId: widget.conversationId,
@@ -49,6 +54,15 @@ class _ChatPageState extends State<ChatPage> {
         otherUserAvatar: widget.otherUserAvatar,
       ),
     );
+  }
+
+  Future<void> _loadCurrentUserId() async {
+    final userId = await _secureStorageHelper.getUserId();
+    if (mounted) {
+      setState(() {
+        _currentUserId = userId;
+      });
+    }
   }
 
   @override
@@ -215,7 +229,7 @@ class _ChatPageState extends State<ChatPage> {
                       itemBuilder: (context, index) {
                         final message = messages[index];
                         final isCurrentUser =
-                            message.senderId == 'current_user';
+                            _currentUserId != null && message.senderId.toString() == _currentUserId;
 
                         return MessageBubble(
                           message: message,
@@ -251,7 +265,8 @@ class _ChatPageState extends State<ChatPage> {
         shape: BoxShape.circle,
       ),
       child: ClipOval(
-        child: widget.otherUserAvatar != null
+        child: widget.otherUserAvatar != null &&
+                widget.otherUserAvatar!.isNotEmpty
             ? CachedNetworkImage(
                 imageUrl: widget.otherUserAvatar!,
                 fit: BoxFit.cover,

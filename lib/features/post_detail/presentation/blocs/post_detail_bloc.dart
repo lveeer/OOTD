@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:injectable/injectable.dart';
 import '../../../../core/errors/failures.dart';
 import '../../domain/usecases/get_post_detail.dart';
 import '../../domain/usecases/like_post.dart';
@@ -7,10 +8,13 @@ import '../../domain/usecases/collect_post.dart';
 import '../../domain/usecases/uncollect_post.dart';
 import '../../domain/usecases/follow_user.dart';
 import '../../domain/usecases/unfollow_user.dart';
+import '../../domain/usecases/get_comments.dart';
+import '../../domain/usecases/create_comment.dart';
 import 'post_detail_event.dart';
 import 'post_detail_state.dart';
 
 /// 帖子详情页 Bloc
+@injectable
 class PostDetailBloc extends Bloc<PostDetailEvent, PostDetailState> {
   final GetPostDetail getPostDetail;
   final LikePost likePost;
@@ -19,6 +23,8 @@ class PostDetailBloc extends Bloc<PostDetailEvent, PostDetailState> {
   final UncollectPost uncollectPost;
   final FollowUser followUser;
   final UnfollowUser unfollowUser;
+  final GetComments getComments;
+  final CreateComment createComment;
 
   PostDetailBloc({
     required this.getPostDetail,
@@ -28,6 +34,8 @@ class PostDetailBloc extends Bloc<PostDetailEvent, PostDetailState> {
     required this.uncollectPost,
     required this.followUser,
     required this.unfollowUser,
+    required this.getComments,
+    required this.createComment,
   }) : super(const PostDetailInitial()) {
     on<PostDetailLoadRequested>(_onLoadRequested);
     on<PostDetailLikeToggled>(_onLikeToggled);
@@ -46,10 +54,26 @@ class PostDetailBloc extends Bloc<PostDetailEvent, PostDetailState> {
 
     final result = await getPostDetail(event.postId);
 
-    result.fold(
-      (failure) =>
+    await result.fold(
+      (failure) async =>
           emit(PostDetailError(message: _mapFailureToMessage(failure))),
-      (post) => emit(PostDetailLoaded(post: post)),
+      (post) async {
+        // 加载帖子详情后，自动加载评论列表
+        emit(PostDetailLoaded(post: post));
+
+        final commentsResult = await getComments(
+          GetCommentsParams(
+            postId: post.id,
+            page: 1,
+            pageSize: 20,
+          ),
+        );
+
+        commentsResult.fold(
+          (failure) => null,
+          (comments) => emit(PostDetailLoaded(post: post, comments: comments)),
+        );
+      },
     );
   }
 
@@ -100,15 +124,24 @@ class PostDetailBloc extends Bloc<PostDetailEvent, PostDetailState> {
 
     final currentState = state as PostDetailLoaded;
     final post = currentState.post;
+    final isCurrentlyFollowing = post.author.isFollowing;
 
-    // 这里需要判断当前用户是否已关注该用户
-    // 暂时简化处理，直接调用关注接口
-    final result = await followUser(post.author.id);
+    // 根据当前状态调用关注或取消关注接口
+    final result = isCurrentlyFollowing
+        ? await unfollowUser(post.author.id)
+        : await followUser(post.author.id);
 
     result.fold(
       (failure) =>
           emit(PostDetailError(message: _mapFailureToMessage(failure))),
-      (_) => emit(currentState),
+      (_) {
+        // 更新作者的关注状态
+        final updatedAuthor = post.author.copyWith(
+          isFollowing: !isCurrentlyFollowing,
+        );
+        final updatedPost = post.copyWith(author: updatedAuthor);
+        emit(currentState.copyWith(post: updatedPost));
+      },
     );
   }
 
@@ -131,13 +164,23 @@ class PostDetailBloc extends Bloc<PostDetailEvent, PostDetailState> {
     final currentState = state as PostDetailLoaded;
     emit(currentState.copyWith(isLoadingComments: true));
 
-    // 暂时使用Mock数据
-    // 实际项目中应该调用获取评论列表的UseCase
-    await Future.delayed(const Duration(milliseconds: 500));
+    final result = await getComments(
+      GetCommentsParams(
+        postId: currentState.post.id,
+        page: event.page,
+        pageSize: event.pageSize,
+      ),
+    );
 
-    emit(currentState.copyWith(
-      isLoadingComments: false,
-    ));
+    result.fold(
+      (failure) => emit(currentState.copyWith(
+        isLoadingComments: false,
+      )),
+      (comments) => emit(currentState.copyWith(
+        comments: comments,
+        isLoadingComments: false,
+      )),
+    );
   }
 
   Future<void> _onCommentSubmitted(
@@ -149,30 +192,26 @@ class PostDetailBloc extends Bloc<PostDetailEvent, PostDetailState> {
     final currentState = state as PostDetailLoaded;
     emit(currentState.copyWith(isSubmittingComment: true));
 
-    // 暂时使用Mock数据
-    await Future.delayed(const Duration(milliseconds: 500));
+    final result = await createComment(
+      CreateCommentParams(
+        postId: currentState.post.id,
+        content: event.content,
+        replyToUserId: event.replyToCommentId,
+      ),
+    );
 
-    final newComment = {
-      'id': 'comment_new_${DateTime.now().millisecondsSinceEpoch}',
-      'postId': currentState.post.id,
-      'author': {
-        'id': 'current_user',
-        'nickname': '我',
-        'avatar':
-            'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
+    result.fold(
+      (failure) => emit(currentState.copyWith(
+        isSubmittingComment: false,
+      )),
+      (newComment) {
+        final updatedComments = [newComment, ...currentState.comments];
+        emit(currentState.copyWith(
+          comments: updatedComments,
+          isSubmittingComment: false,
+        ));
       },
-      'content': event.content,
-      'likesCount': 0,
-      'isLiked': false,
-      'createdAt': DateTime.now(),
-    };
-
-    final updatedComments = [newComment, ...currentState.comments];
-
-    emit(currentState.copyWith(
-      comments: updatedComments,
-      isSubmittingComment: false,
-    ));
+    );
   }
 
   String _mapFailureToMessage(Failure failure) {

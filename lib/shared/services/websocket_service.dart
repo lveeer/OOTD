@@ -1,25 +1,180 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
+import 'package:injectable/injectable.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/errors/exceptions.dart';
 import '../../core/utils/logger.dart';
 import '../models/message.dart';
 
+/// WebSocket 消息类型
+enum WebSocketMessageType {
+  ping,
+  pong,
+  message,
+  notification,
+  typing,
+  readReceipt,
+  unknown,
+}
+
+/// WebSocket 消息包装器
+class WebSocketMessage {
+  final WebSocketMessageType type;
+  final String? from;
+  final String? to;
+  final Map<String, dynamic> content;
+
+  const WebSocketMessage({
+    required this.type,
+    this.from,
+    this.to,
+    required this.content,
+  });
+
+  factory WebSocketMessage.fromJson(Map<String, dynamic> json) {
+    final typeStr = json['type'] as String? ?? '';
+    return WebSocketMessage(
+      type: _parseType(typeStr),
+      from: json['from'] as String?,
+      to: json['to'] as String?,
+      content: json['content'] as Map<String, dynamic>? ?? {},
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'type': _typeToString(type),
+      if (from != null) 'from': from,
+      if (to != null) 'to': to,
+      'content': content,
+    };
+  }
+
+  static WebSocketMessageType _parseType(String type) {
+    switch (type) {
+      case 'ping':
+        return WebSocketMessageType.ping;
+      case 'pong':
+        return WebSocketMessageType.pong;
+      case 'message':
+        return WebSocketMessageType.message;
+      case 'notification':
+        return WebSocketMessageType.notification;
+      case 'typing':
+        return WebSocketMessageType.typing;
+      case 'read_receipt':
+        return WebSocketMessageType.readReceipt;
+      default:
+        return WebSocketMessageType.unknown;
+    }
+  }
+
+  static String _typeToString(WebSocketMessageType type) {
+    switch (type) {
+      case WebSocketMessageType.ping:
+        return 'ping';
+      case WebSocketMessageType.pong:
+        return 'pong';
+      case WebSocketMessageType.message:
+        return 'message';
+      case WebSocketMessageType.notification:
+        return 'notification';
+      case WebSocketMessageType.typing:
+        return 'typing';
+      case WebSocketMessageType.readReceipt:
+        return 'read_receipt';
+      case WebSocketMessageType.unknown:
+        return 'unknown';
+    }
+  }
+}
+
+/// 正在输入状态
+class TypingStatus {
+  final String conversationId;
+  final String userId;
+  final bool isTyping;
+
+  const TypingStatus({
+    required this.conversationId,
+    required this.userId,
+    required this.isTyping,
+  });
+
+  factory TypingStatus.fromJson(Map<String, dynamic> json) {
+    return TypingStatus(
+      conversationId: json['conversation_id'] as String? ?? '',
+      userId: json['user_id'] as String? ?? '',
+      isTyping: json['is_typing'] as bool? ?? false,
+    );
+  }
+}
+
+/// 已读回执
+class ReadReceipt {
+  final String conversationId;
+  final String userId;
+
+  const ReadReceipt({
+    required this.conversationId,
+    required this.userId,
+  });
+
+  factory ReadReceipt.fromJson(Map<String, dynamic> json) {
+    return ReadReceipt(
+      conversationId: json['conversation_id'] as String? ?? '',
+      userId: json['user_id'] as String? ?? '',
+    );
+  }
+}
+
 /// WebSocket 服务
+/// 
+/// 根据 API 文档实现：
+/// - 连接路径: /api/v1/ws
+/// - 认证方式: JWT Token (Query 参数)
+/// - 心跳间隔: 30 秒
+/// - 消息类型: ping, pong, message, notification, typing, read_receipt
+@singleton
 class WebSocketService {
   WebSocketChannel? _channel;
   StreamSubscription? _subscription;
+  Timer? _heartbeatTimer;
+  Timer? _reconnectTimer;
+
+  // 各种消息流控制器
   final StreamController<Message> _messageController =
-      StreamController.broadcast();
+      StreamController<Message>.broadcast();
+  final StreamController<SystemNotification> _notificationController =
+      StreamController<SystemNotification>.broadcast();
+  final StreamController<TypingStatus> _typingController =
+      StreamController<TypingStatus>.broadcast();
+  final StreamController<ReadReceipt> _readReceiptController =
+      StreamController<ReadReceipt>.broadcast();
   final StreamController<bool> _connectionController =
-      StreamController.broadcast();
+      StreamController<bool>.broadcast();
+
   bool _isConnected = false;
   String? _userId;
   String? _token;
+  int _reconnectAttempts = 0;
 
-  /// 消息流
+  // ============ 公共流 ============
+
+  /// 聊天消息流
   Stream<Message> get messageStream => _messageController.stream;
+
+  /// 系统通知流
+  Stream<SystemNotification> get notificationStream =>
+      _notificationController.stream;
+
+  /// 正在输入状态流
+  Stream<TypingStatus> get typingStream => _typingController.stream;
+
+  /// 已读回执流
+  Stream<ReadReceipt> get readReceiptStream => _readReceiptController.stream;
 
   /// 连接状态流
   Stream<bool> get connectionStream => _connectionController.stream;
@@ -27,7 +182,12 @@ class WebSocketService {
   /// 是否已连接
   bool get isConnected => _isConnected;
 
+  // ============ 连接管理 ============
+
   /// 连接 WebSocket
+  /// 
+  /// 根据 API 文档，使用 Query 参数传递 Token:
+  /// ws://host:port/api/v1/ws?token=YOUR_JWT_TOKEN
   Future<void> connect({
     required String userId,
     required String token,
@@ -41,8 +201,12 @@ class WebSocketService {
       _userId = userId;
       _token = token;
 
-      final uri =
-          Uri.parse('${AppConstants.wsUrl}/ws?userId=$userId&token=$token');
+      // 根据 API 文档构造 URL: /api/v1/ws?token=JWT_TOKEN
+      final uri = Uri.parse('${AppConstants.wsUrl}${AppConstants.wsPath}')
+          .replace(queryParameters: {'token': token});
+
+      AppLogger.info('Connecting to WebSocket: $uri', tag: 'WebSocketService');
+
       _channel = WebSocketChannel.connect(uri);
 
       _subscription = _channel!.stream.listen(
@@ -53,83 +217,243 @@ class WebSocketService {
       );
 
       _isConnected = true;
+      _reconnectAttempts = 0;
       _connectionController.add(true);
+      _startHeartbeat();
+
       AppLogger.info('WebSocket connected', tag: 'WebSocketService');
     } catch (e) {
       AppLogger.error('Failed to connect WebSocket',
           tag: 'WebSocketService', error: e);
       _isConnected = false;
       _connectionController.add(false);
-      throw ConnectionException(message: 'WebSocket 连接失败');
+      throw ConnectionException(message: 'WebSocket 连接失败: $e');
     }
   }
 
   /// 断开连接
   Future<void> disconnect() async {
-    if (!_isConnected) return;
+    if (!_isConnected && _channel == null) return;
+
+    AppLogger.info('Disconnecting WebSocket...', tag: 'WebSocketService');
+
+    _stopHeartbeat();
+    _cancelReconnect();
 
     try {
       await _subscription?.cancel();
+      _subscription = null;
+
       await _channel?.sink.close();
       _channel = null;
+
       _isConnected = false;
+      _userId = null;
+      _token = null;
+      _reconnectAttempts = 0;
+
       _connectionController.add(false);
       AppLogger.info('WebSocket disconnected', tag: 'WebSocketService');
     } catch (e) {
-      AppLogger.error('Failed to disconnect WebSocket',
+      AppLogger.error('Error during disconnect',
           tag: 'WebSocketService', error: e);
     }
   }
 
+  // ============ 消息处理 ============
+
+  /// 处理接收到的消息
+  void _onMessage(dynamic data) {
+    try {
+      if (data is! String) {
+        AppLogger.warning('Received non-string data: $data',
+            tag: 'WebSocketService');
+        return;
+      }
+
+      // 解析 JSON 消息
+      final jsonData = jsonDecode(data) as Map<String, dynamic>;
+      final wsMessage = WebSocketMessage.fromJson(jsonData);
+
+      switch (wsMessage.type) {
+        case WebSocketMessageType.pong:
+          AppLogger.debug('Heartbeat pong received', tag: 'WebSocketService');
+          break;
+
+        case WebSocketMessageType.message:
+          _handleChatMessage(wsMessage);
+          break;
+
+        case WebSocketMessageType.notification:
+          _handleNotification(wsMessage);
+          break;
+
+        case WebSocketMessageType.typing:
+          _handleTypingStatus(wsMessage);
+          break;
+
+        case WebSocketMessageType.readReceipt:
+          _handleReadReceipt(wsMessage);
+          break;
+
+        case WebSocketMessageType.ping:
+        case WebSocketMessageType.unknown:
+          AppLogger.debug('Received message type: ${wsMessage.type}',
+              tag: 'WebSocketService');
+          break;
+      }
+    } catch (e, stackTrace) {
+      AppLogger.error('Failed to parse message',
+          tag: 'WebSocketService', error: e, stackTrace: stackTrace);
+    }
+  }
+
+  /// 处理聊天消息
+  void _handleChatMessage(WebSocketMessage wsMessage) {
+    try {
+      final content = wsMessage.content;
+      final message = Message(
+        id: content['id'] as String? ?? '',
+        conversationId: content['conversation_id'] as String? ?? '',
+        senderId: content['sender_id']?.toString() ?? wsMessage.from ?? '',
+        content: content['content'] as String? ?? '',
+        type: _parseMessageType(content['type'] as String?),
+        createdAt: _parseDateTime(content['created_at']),
+        isRead: content['is_read'] as bool? ?? false,
+        metadata: content['metadata'] as Map<String, dynamic>?,
+      );
+
+      _messageController.add(message);
+      AppLogger.debug('Chat message received: ${message.id}',
+          tag: 'WebSocketService');
+    } catch (e) {
+      AppLogger.error('Failed to handle chat message',
+          tag: 'WebSocketService', error: e);
+    }
+  }
+
+  /// 处理系统通知
+  void _handleNotification(WebSocketMessage wsMessage) {
+    try {
+      final content = wsMessage.content;
+      final notification = SystemNotification(
+        id: content['id'] as String? ?? '',
+        type: _parseNotificationType(content['type'] as String?),
+        title: content['title'] as String? ?? '',
+        content: content['content'] as String? ?? '',
+        createdAt: _parseDateTime(content['created_at']),
+        isRead: content['is_read'] as bool? ?? false,
+      );
+
+      _notificationController.add(notification);
+      AppLogger.debug('Notification received: ${notification.id}',
+          tag: 'WebSocketService');
+    } catch (e) {
+      AppLogger.error('Failed to handle notification',
+          tag: 'WebSocketService', error: e);
+    }
+  }
+
+  /// 处理正在输入状态
+  void _handleTypingStatus(WebSocketMessage wsMessage) {
+    try {
+      final typingStatus = TypingStatus.fromJson(wsMessage.content);
+      _typingController.add(typingStatus);
+      AppLogger.debug('Typing status received: ${typingStatus.userId}',
+          tag: 'WebSocketService');
+    } catch (e) {
+      AppLogger.error('Failed to handle typing status',
+          tag: 'WebSocketService', error: e);
+    }
+  }
+
+  /// 处理已读回执
+  void _handleReadReceipt(WebSocketMessage wsMessage) {
+    try {
+      final readReceipt = ReadReceipt.fromJson(wsMessage.content);
+      _readReceiptController.add(readReceipt);
+      AppLogger.debug('Read receipt received: ${readReceipt.userId}',
+          tag: 'WebSocketService');
+    } catch (e) {
+      AppLogger.error('Failed to handle read receipt',
+          tag: 'WebSocketService', error: e);
+    }
+  }
+
+  // ============ 发送消息 ============
+
   /// 发送消息
-  Future<void> sendMessage(Message message) async {
+  Future<void> sendMessage(Map<String, dynamic> message) async {
     if (!_isConnected || _channel == null) {
       throw ConnectionException(message: 'WebSocket 未连接');
     }
 
     try {
-      _channel!.sink.add(message.toJson());
-      AppLogger.info('Message sent: ${message.id}', tag: 'WebSocketService');
+      final data = jsonEncode(message);
+      _channel!.sink.add(data);
+      AppLogger.debug('Message sent: $data', tag: 'WebSocketService');
     } catch (e) {
       AppLogger.error('Failed to send message',
           tag: 'WebSocketService', error: e);
-      throw UnknownException(message: '发送消息失败');
+      throw UnknownException(message: '发送消息失败: $e');
     }
   }
 
-  /// 发送心跳
-  Future<void> sendHeartbeat() async {
-    if (!_isConnected) return;
+  /// 发送心跳 (根据 API 文档: {"type": "ping"})
+  void _sendPing() {
+    if (!_isConnected || _channel == null) return;
 
     try {
-      _channel!.sink.add('ping');
+      final pingMessage = WebSocketMessage(
+        type: WebSocketMessageType.ping,
+        content: {},
+      );
+      _channel!.sink.add(jsonEncode(pingMessage.toJson()));
+      AppLogger.debug('Ping sent', tag: 'WebSocketService');
     } catch (e) {
-      AppLogger.error('Failed to send heartbeat',
+      AppLogger.error('Failed to send ping',
           tag: 'WebSocketService', error: e);
     }
   }
 
-  /// 处理接收到的消息
-  void _onMessage(dynamic data) {
-    try {
-      if (data is String) {
-        if (data == 'pong') {
-          AppLogger.debug('Heartbeat received', tag: 'WebSocketService');
-          return;
-        }
-
-        // 解析JSON字符串为Map
-        final jsonData = jsonDecode(data) as Map<String, dynamic>;
-        final message = Message.fromJson(jsonData);
-        _messageController.add(message);
-        AppLogger.debug('Message received: ${message.id}',
-            tag: 'WebSocketService');
-      }
-    } catch (e) {
-      AppLogger.error('Failed to parse message',
-          tag: 'WebSocketService', error: e);
-    }
+  /// 发送正在输入状态
+  Future<void> sendTypingStatus({
+    required String conversationId,
+    required String toUserId,
+    required bool isTyping,
+  }) async {
+    final message = WebSocketMessage(
+      type: WebSocketMessageType.typing,
+      from: _userId,
+      to: toUserId,
+      content: {
+        'conversation_id': conversationId,
+        'user_id': _userId,
+        'is_typing': isTyping,
+      },
+    );
+    await sendMessage(message.toJson());
   }
+
+  // ============ 心跳机制 ============
+
+  /// 启动心跳 (根据 API 文档: 30 秒间隔)
+  void _startHeartbeat() {
+    _stopHeartbeat();
+    _heartbeatTimer = Timer.periodic(
+      AppConstants.wsHeartbeatInterval,
+      (_) => _sendPing(),
+    );
+    AppLogger.info('Heartbeat started', tag: 'WebSocketService');
+  }
+
+  /// 停止心跳
+  void _stopHeartbeat() {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
+  }
+
+  // ============ 错误处理和重连 ============
 
   /// 处理错误
   void _onError(dynamic error) {
@@ -143,31 +467,114 @@ class WebSocketService {
     AppLogger.info('WebSocket connection closed', tag: 'WebSocketService');
     _isConnected = false;
     _connectionController.add(false);
+    _stopHeartbeat();
 
-    // 自动重连
+    // 尝试重连
     if (_userId != null && _token != null) {
-      _reconnect();
+      _scheduleReconnect();
     }
   }
 
-  /// 自动重连
+  /// 计划重连 (指数退避策略)
+  void _scheduleReconnect() {
+    if (_reconnectAttempts >= AppConstants.wsMaxReconnectAttempts) {
+      AppLogger.error(
+        'Max reconnect attempts reached, giving up',
+        tag: 'WebSocketService',
+      );
+      return;
+    }
+
+    _reconnectAttempts++;
+
+    // 指数退避: 3s, 6s, 12s, 24s... 最大 60s
+    final delaySeconds = min(
+      AppConstants.wsReconnectInterval.inSeconds * pow(2, _reconnectAttempts - 1),
+      60,
+    ).toInt();
+
+    AppLogger.info(
+      'Scheduling reconnect in ${delaySeconds}s (attempt $_reconnectAttempts/${AppConstants.wsMaxReconnectAttempts})',
+      tag: 'WebSocketService',
+    );
+
+    _reconnectTimer?.cancel();
+    _reconnectTimer = Timer(Duration(seconds: delaySeconds), () {
+      _reconnect();
+    });
+  }
+
+  /// 取消重连
+  void _cancelReconnect() {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+  }
+
+  /// 执行重连
   Future<void> _reconnect() async {
+    if (_isConnected || _userId == null || _token == null) return;
+
     AppLogger.info('Attempting to reconnect...', tag: 'WebSocketService');
-    await Future.delayed(const Duration(seconds: 3));
 
     try {
       await connect(userId: _userId!, token: _token!);
     } catch (e) {
-      AppLogger.error('Reconnect failed, will retry...',
+      AppLogger.error('Reconnect failed',
           tag: 'WebSocketService', error: e);
-      _reconnect();
+      _scheduleReconnect();
     }
+  }
+
+  // ============ 工具方法 ============
+
+  MessageType _parseMessageType(String? type) {
+    switch (type) {
+      case 'image':
+        return MessageType.image;
+      case 'system':
+        return MessageType.system;
+      case 'text':
+      default:
+        return MessageType.text;
+    }
+  }
+
+  NotificationType _parseNotificationType(String? type) {
+    switch (type) {
+      case 'like':
+        return NotificationType.like;
+      case 'comment':
+        return NotificationType.comment;
+      case 'follow':
+        return NotificationType.follow;
+      case 'commission':
+        return NotificationType.commission;
+      case 'system':
+      case 'message':
+      default:
+        return NotificationType.system;
+    }
+  }
+
+  DateTime _parseDateTime(dynamic value) {
+    if (value == null) return DateTime.now();
+    if (value is String) {
+      try {
+        return DateTime.parse(value);
+      } catch (_) {
+        return DateTime.now();
+      }
+    }
+    return DateTime.now();
   }
 
   /// 释放资源
   void dispose() {
     disconnect();
     _messageController.close();
+    _notificationController.close();
+    _typingController.close();
+    _readReceiptController.close();
     _connectionController.close();
   }
 }

@@ -93,7 +93,7 @@ class CommentPaginatedResponse<T> {
   final int total;
   final int page;
   final int page_size;
-  final int total_pages;
+  final int? total_pages;
   final bool has_more;
 
   CommentPaginatedResponse({
@@ -101,7 +101,7 @@ class CommentPaginatedResponse<T> {
     required this.total,
     required this.page,
     required this.page_size,
-    required this.total_pages,
+    this.total_pages,
     required this.has_more,
   });
 

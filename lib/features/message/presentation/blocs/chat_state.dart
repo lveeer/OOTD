@@ -27,6 +27,7 @@ class ChatMessagesLoaded extends ChatState {
   final String otherUserName;
   final String? otherUserAvatar;
   final bool hasMore;
+  final bool isOtherUserTyping;
 
   const ChatMessagesLoaded({
     required this.messages,
@@ -35,6 +36,7 @@ class ChatMessagesLoaded extends ChatState {
     required this.otherUserName,
     this.otherUserAvatar,
     this.hasMore = true,
+    this.isOtherUserTyping = false,
   });
 
   @override
@@ -45,6 +47,7 @@ class ChatMessagesLoaded extends ChatState {
         otherUserName,
         otherUserAvatar,
         hasMore,
+        isOtherUserTyping,
       ];
 
   ChatMessagesLoaded copyWith({
@@ -54,6 +57,7 @@ class ChatMessagesLoaded extends ChatState {
     String? otherUserName,
     String? otherUserAvatar,
     bool? hasMore,
+    bool? isOtherUserTyping,
   }) {
     return ChatMessagesLoaded(
       messages: messages ?? this.messages,
@@ -62,6 +66,7 @@ class ChatMessagesLoaded extends ChatState {
       otherUserName: otherUserName ?? this.otherUserName,
       otherUserAvatar: otherUserAvatar ?? this.otherUserAvatar,
       hasMore: hasMore ?? this.hasMore,
+      isOtherUserTyping: isOtherUserTyping ?? this.isOtherUserTyping,
     );
   }
 }

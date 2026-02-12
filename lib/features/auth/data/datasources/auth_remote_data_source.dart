@@ -119,4 +119,28 @@ class AuthRemoteDataSource {
       },
     );
   }
+
+  /// 更新用户资料
+  Future<UserInfo> updateProfile({
+    required String userId,
+    String? nickname,
+    String? avatar,
+    String? bio,
+    String? email,
+    String? background,
+  }) async {
+    return await _apiService.put(
+      ApiEndpoints.user(int.parse(userId)),
+      data: {
+        if (nickname != null) 'nickname': nickname,
+        if (avatar != null) 'avatar': avatar,
+        if (bio != null) 'bio': bio,
+        if (email != null) 'email': email,
+        if (background != null) 'background': background,
+      },
+      parser: (data) {
+        return UserInfo.fromJson(data);
+      },
+    );
+  }
 }

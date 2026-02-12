@@ -43,21 +43,31 @@ class ProductCard extends StatelessWidget {
               ),
               child: AspectRatio(
                 aspectRatio: 1.0,
-                child: Image.network(
-                  product.imageUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      color: isDark ? AppColors.darkFill : AppColors.lightFill,
-                      child: Icon(
-                        Icons.image_not_supported,
-                        color: isDark
-                            ? AppColors.darkTertiaryLabel
-                            : AppColors.lightTertiaryLabel,
+                child: product.imageUrl.isNotEmpty
+                    ? Image.network(
+                        product.imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            color: isDark ? AppColors.darkFill : AppColors.lightFill,
+                            child: Icon(
+                              Icons.image_not_supported,
+                              color: isDark
+                                  ? AppColors.darkTertiaryLabel
+                                  : AppColors.lightTertiaryLabel,
+                            ),
+                          );
+                        },
+                      )
+                    : Container(
+                        color: isDark ? AppColors.darkFill : AppColors.lightFill,
+                        child: Icon(
+                          Icons.image_not_supported,
+                          color: isDark
+                              ? AppColors.darkTertiaryLabel
+                              : AppColors.lightTertiaryLabel,
+                        ),
                       ),
-                    );
-                  },
-                ),
               ),
             ),
             // 商品信息

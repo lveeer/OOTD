@@ -1,19 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/loading_widget.dart';
+import '../blocs/discover_bloc.dart';
+import '../../domain/entities/topic_entity.dart';
 
-class TopicsPage extends StatefulWidget {
+class TopicsPage extends StatelessWidget {
   const TopicsPage({super.key});
 
   @override
-  State<TopicsPage> createState() => _TopicsPageState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => context.read<DiscoverBloc>()
+        ..add(DiscoverFetchRequested()),
+      child: const _TopicsPageContent(),
+    );
+  }
 }
 
-class _TopicsPageState extends State<TopicsPage> {
+class _TopicsPageContent extends StatefulWidget {
+  const _TopicsPageContent();
+
+  @override
+  State<_TopicsPageContent> createState() => _TopicsPageContentState();
+}
+
+class _TopicsPageContentState extends State<_TopicsPageContent> {
   final TextEditingController _searchController = TextEditingController();
-  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -21,16 +36,8 @@ class _TopicsPageState extends State<TopicsPage> {
     super.dispose();
   }
 
-  void _onRefresh() {
-    setState(() {
-      _isLoading = true;
-    });
-    // TODO: 实现刷新逻辑
-    Future.delayed(const Duration(seconds: 1), () {
-      setState(() {
-        _isLoading = false;
-      });
-    });
+  void _onRefresh(BuildContext context) {
+    context.read<DiscoverBloc>().add(DiscoverRefreshRequested());
   }
 
   @override
@@ -102,13 +109,15 @@ class _TopicsPageState extends State<TopicsPage> {
             ),
           ),
           Expanded(
-            child: RefreshIndicator(
-              onRefresh: () async {
-                _onRefresh();
+            child: BlocBuilder<DiscoverBloc, DiscoverState>(
+              builder: (context, state) {
+                return RefreshIndicator(
+                  onRefresh: () async {
+                    _onRefresh(context);
+                  },
+                  child: _buildContent(context, state),
+                );
               },
-              child: _isLoading
-                  ? const LoadingWidget(message: '加载中...')
-                  : _buildTopicList(context),
             ),
           ),
         ],
@@ -116,9 +125,65 @@ class _TopicsPageState extends State<TopicsPage> {
     );
   }
 
-  Widget _buildTopicList(BuildContext context) {
-    // TODO: 实现真实的话题列表数据
-    final topics = _getMockTopics();
+  Widget _buildContent(BuildContext context, DiscoverState state) {
+    if (state is DiscoverInitial || state is DiscoverLoading) {
+      return const LoadingWidget(message: '加载中...');
+    } else if (state is DiscoverLoaded || state is DiscoverRefreshing) {
+      final topics = state is DiscoverLoaded ? state.topics : (state as DiscoverRefreshing).topics;
+      return _buildTopicList(context, topics);
+    } else if (state is DiscoverError) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              PhosphorIcons.warningCircle(),
+              size: 48,
+              color: AppColors.grey400,
+            ),
+            const SizedBox(height: AppConstants.spacingM),
+            Text(
+              state.message,
+              style: const TextStyle(
+                fontSize: AppConstants.fontSizeM,
+                color: AppColors.grey600,
+              ),
+            ),
+            const SizedBox(height: AppConstants.spacingM),
+            ElevatedButton(
+              onPressed: () => _onRefresh(context),
+              child: const Text('重试'),
+            ),
+          ],
+        ),
+      );
+    }
+    return const SizedBox.shrink();
+  }
+
+  Widget _buildTopicList(BuildContext context, List<TopicEntity> topics) {
+    if (topics.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              PhosphorIcons.hash(),
+              size: 48,
+              color: AppColors.grey400,
+            ),
+            const SizedBox(height: AppConstants.spacingM),
+            Text(
+              '暂无话题',
+              style: TextStyle(
+                fontSize: AppConstants.fontSizeM,
+                color: AppColors.grey600,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingM),
@@ -129,7 +194,7 @@ class _TopicsPageState extends State<TopicsPage> {
     );
   }
 
-  Widget _buildTopicItem(BuildContext context, TopicItem topic) {
+  Widget _buildTopicItem(BuildContext context, TopicEntity topic) {
     final theme = Theme.of(context);
     final brightness = theme.brightness;
     final labelColor = AppColors.labelColor(brightness);
@@ -159,175 +224,79 @@ class _TopicsPageState extends State<TopicsPage> {
           ),
         ),
         child: Row(
-          children: [
-            Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppConstants.radiusM),
-                image: topic.coverImage != null
-                    ? DecorationImage(
-                        image: NetworkImage(topic.coverImage!),
-                        fit: BoxFit.cover,
-                      )
-                    : null,
-                color: AppColors.separatorColor(brightness),
-              ),
-              child: topic.coverImage == null
-                  ? Icon(
-                      PhosphorIcons.hash(),
-                      color: secondaryLabelColor,
-                      size: 24,
-                    )
-                  : null,
-            ),
-            const SizedBox(width: AppConstants.spacingM),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        topic.name,
-                        style: TextStyle(
-                          color: labelColor,
-                          fontSize: AppConstants.fontSizeM,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (topic.isOfficial) ...[
-                        const SizedBox(width: AppConstants.spacingXS),
-                        Icon(
-                          PhosphorIcons.sealCheck(),
-                          color: Colors.blue,
-                          size: 14,
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: AppConstants.spacingXS),
-                  if (topic.description != null)
-                    Text(
-                      topic.description!,
-                      style: TextStyle(
-                        color: secondaryLabelColor,
-                        fontSize: AppConstants.fontSizeS,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  const SizedBox(height: AppConstants.spacingXS),
-                  Row(
-                    children: [
-                      Icon(
-                        PhosphorIcons.users(),
-                        color: secondaryLabelColor,
-                        size: 12,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${topic.followersCount}人关注',
-                        style: TextStyle(
-                          color: secondaryLabelColor,
-                          fontSize: AppConstants.fontSizeXS,
-                        ),
-                      ),
-                      const SizedBox(width: AppConstants.spacingM),
-                      Icon(
-                        PhosphorIcons.article(),
-                        color: secondaryLabelColor,
-                        size: 12,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${topic.postsCount}帖子',
-                        style: TextStyle(
-                          color: secondaryLabelColor,
-                          fontSize: AppConstants.fontSizeXS,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+                        children: [
+                          Container(
+                            width: 60,
+                            height: 60,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(AppConstants.radiusM),
+                                                          image: topic.coverImage != null && topic.coverImage!.isNotEmpty
+                                                              ? DecorationImage(
+                                                                  image: NetworkImage(topic.coverImage!),
+                                                                  fit: BoxFit.cover,
+                                                                )
+                                                              : null,
+                                                          color: AppColors.separatorColor(brightness),
+                                                        ),
+                                                        child: topic.coverImage == null || topic.coverImage!.isEmpty
+                                                            ? Icon(
+                                                                PhosphorIcons.hash(),
+                                                                color: secondaryLabelColor,
+                                                                size: 24,
+                                                              )
+                                                            : null,                          ),
+                          const SizedBox(width: AppConstants.spacingM),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      topic.name,
+                                      style: TextStyle(
+                                        color: labelColor,
+                                        fontSize: AppConstants.fontSizeM,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    if (topic.isHot) ...[
+                                      const SizedBox(width: AppConstants.spacingXS),
+                                      Icon(
+                                        PhosphorIcons.fire(),
+                                        color: Colors.orange,
+                                        size: 14,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: AppConstants.spacingXS),
+                                Row(
+                                  children: [
+                                    Icon(
+                                      PhosphorIcons.article(),
+                                      color: secondaryLabelColor,
+                                      size: 12,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      '${topic.postCount}帖子',
+                                      style: TextStyle(
+                                        color: secondaryLabelColor,
+                                        fontSize: AppConstants.fontSizeXS,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),      ),
     );
   }
 
-  List<TopicItem> _getMockTopics() {
-    return [
-      TopicItem(
-        id: '1',
-        name: '夏日穿搭',
-        description: '分享你的夏日穿搭灵感',
-        followersCount: 12580,
-        postsCount: 8920,
-        isOfficial: true,
-        coverImage: null,
-      ),
-      TopicItem(
-        id: '2',
-        name: '简约风',
-        description: '简约而不简单的时尚态度',
-        followersCount: 9856,
-        postsCount: 6542,
-        isOfficial: false,
-        coverImage: null,
-      ),
-      TopicItem(
-        id: '3',
-        name: '职场穿搭',
-        description: '职场女性的优雅穿搭指南',
-        followersCount: 7842,
-        postsCount: 5231,
-        isOfficial: true,
-        coverImage: null,
-      ),
-      TopicItem(
-        id: '4',
-        name: '运动风',
-        description: '舒适时尚的运动风格',
-        followersCount: 6523,
-        postsCount: 4128,
-        isOfficial: false,
-        coverImage: null,
-      ),
-      TopicItem(
-        id: '5',
-        name: '复古风',
-        description: '经典复古的时尚回潮',
-        followersCount: 5634,
-        postsCount: 3876,
-        isOfficial: false,
-        coverImage: null,
-      ),
-    ];
   }
-}
-
-class TopicItem {
-  final String id;
-  final String name;
-  final String? description;
-  final int followersCount;
-  final int postsCount;
-  final bool isOfficial;
-  final String? coverImage;
-
-  TopicItem({
-    required this.id,
-    required this.name,
-    this.description,
-    required this.followersCount,
-    required this.postsCount,
-    required this.isOfficial,
-    this.coverImage,
-  });
-}
 
 class TopicDetailPage extends StatelessWidget {
   final String topicId;

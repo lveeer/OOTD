@@ -76,3 +76,31 @@ class ChatMessageRead extends ChatEvent {
   @override
   List<Object?> get props => [messageId];
 }
+
+/// 输入状态变更事件 (从 WebSocket 接收)
+class ChatTypingStatusChanged extends ChatEvent {
+  final String userId;
+  final bool isTyping;
+
+  const ChatTypingStatusChanged({
+    required this.userId,
+    required this.isTyping,
+  });
+
+  @override
+  List<Object?> get props => [userId, isTyping];
+}
+
+/// 发送输入状态事件
+class ChatSendTypingStatus extends ChatEvent {
+  final String toUserId;
+  final bool isTyping;
+
+  const ChatSendTypingStatus({
+    required this.toUserId,
+    required this.isTyping,
+  });
+
+  @override
+  List<Object?> get props => [toUserId, isTyping];
+}

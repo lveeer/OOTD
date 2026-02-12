@@ -51,14 +51,20 @@ class OOTDApp extends StatelessWidget {
         BlocProvider(
           create: (context) => DiscoverBloc(
             di.getIt(),
+            di.getIt(),
+            di.getIt(),
+            di.getIt(),
+            di.getIt(),
+            di.getIt(),
           ),
         ),
         BlocProvider(
           create: (context) => MessageBloc(
             getConversations: di.getIt(),
             getNotifications: di.getIt(),
-            markAsRead: di.getIt(),
+            markConversationAsRead: di.getIt(),
             markNotificationAsRead: di.getIt(),
+            webSocketService: di.getIt(),
           ),
         ),
         BlocProvider(

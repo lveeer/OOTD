@@ -106,9 +106,6 @@ class _DiscoverPageState extends State<DiscoverPage> {
                     final followedTopics = state is DiscoverLoaded
                         ? state.followedTopics
                         : (state as DiscoverRefreshing).followedTopics;
-                    final followedUsers = state is DiscoverLoaded
-                        ? state.followedUsers
-                        : (state as DiscoverRefreshing).followedUsers;
 
                     return RefreshIndicator(
                       onRefresh: () async {
@@ -142,7 +139,6 @@ class _DiscoverPageState extends State<DiscoverPage> {
                             child: _buildUsersList(
                               context,
                               recommendedUsers,
-                              followedUsers,
                             ),
                           ),
                           SliverToBoxAdapter(
@@ -373,7 +369,6 @@ class _DiscoverPageState extends State<DiscoverPage> {
   Widget _buildUsersList(
     BuildContext context,
     List users,
-    Set<String> followedUsers,
   ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingM),
@@ -386,10 +381,9 @@ class _DiscoverPageState extends State<DiscoverPage> {
         ),
         itemBuilder: (context, index) {
           final user = users[index];
-          final isFollowed = followedUsers.contains(user.id);
           return UserCard(
             user: user,
-            isFollowed: isFollowed,
+            isFollowed: user.isFollowing,
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
@@ -452,6 +446,8 @@ class _DiscoverPageState extends State<DiscoverPage> {
                         uncollectPost: di.getIt(),
                         followUser: di.getIt(),
                         unfollowUser: di.getIt(),
+                        getComments: di.getIt(),
+                        createComment: di.getIt(),
                       ),
                       child: PostDetailPage(
                         postId: post.id,

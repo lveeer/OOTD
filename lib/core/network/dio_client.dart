@@ -40,7 +40,8 @@ class DioClient {
         onError: (error, handler) async {
           final statusCode = error.response?.statusCode;
           final responseData = error.response?.data;
-          final errorCode = responseData?['code'];
+          final errorCode =
+              responseData is Map ? responseData['code'] : null;
 
           // 检查是否需要刷新 token
           // 1. 401 状态码
@@ -143,10 +144,15 @@ class DioClient {
         ),
       );
 
-      if (response.statusCode == 200 && response.data['code'] == 0) {
-        final newToken = response.data['data']['access_token'] as String;
-        AppLogger.info('Token刷新成功');
-        return newToken;
+      if (response.statusCode == 200 &&
+          response.data is Map &&
+          response.data['code'] == 0) {
+        final data = response.data['data'];
+        if (data is Map && data['access_token'] is String) {
+          final newToken = data['access_token'] as String;
+          AppLogger.info('Token刷新成功');
+          return newToken;
+        }
       }
     } catch (e) {
       AppLogger.error('Token刷新请求失败', error: e);
@@ -272,8 +278,9 @@ class DioClient {
       case DioExceptionType.badResponse:
         final statusCode = error.response?.statusCode;
         final responseData = error.response?.data;
-        final message = responseData?['message'] ?? '请求失败';
-        final code = responseData?['code'];
+        final message =
+            responseData is Map ? responseData['message'] ?? '请求失败' : '请求失败';
+        final code = responseData is Map ? responseData['code'] : null;
 
         // 检查是否有业务错误码
         if (code is int && code != 0 && code != 200) {

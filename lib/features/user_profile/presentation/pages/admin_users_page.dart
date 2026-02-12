@@ -212,22 +212,21 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
             height: 50,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppConstants.radiusM),
-              image: user.avatar != null
-                  ? DecorationImage(
-                      image: NetworkImage(user.avatar!),
-                      fit: BoxFit.cover,
-                    )
-                  : null,
-              color: AppColors.separatorColor(brightness),
-            ),
-            child: user.avatar == null
-                ? Icon(
-                    PhosphorIcons.user(),
-                    color: secondaryLabelColor,
-                    size: 24,
-                  )
-                : null,
-          ),
+                          image: user.avatar != null && user.avatar!.isNotEmpty
+                              ? DecorationImage(
+                                  image: NetworkImage(user.avatar!),
+                                  fit: BoxFit.cover,
+                                )
+                              : null,
+                          color: AppColors.separatorColor(brightness),
+                        ),
+                        child: user.avatar == null || user.avatar!.isEmpty
+                            ? Icon(
+                                PhosphorIcons.user(),
+                                color: secondaryLabelColor,
+                                size: 24,
+                              )
+                            : null,          ),
           const SizedBox(width: AppConstants.spacingM),
           Expanded(
             child: Column(

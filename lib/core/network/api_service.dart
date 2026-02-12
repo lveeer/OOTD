@@ -101,33 +101,43 @@ class ApiService {
 
   /// POST 请求（不需要解析响应数据）
   Future<void> postNoData(
-    String path, {
-    dynamic data,
-    Map<String, dynamic>? queryParameters,
-  }) async {
-    try {
-      final response = await _dioClient.post(
-        path,
-        data: data,
-        queryParameters: queryParameters,
-      );
-
-      // 检查 HTTP 状态码
-      if (response.statusCode != 200 &&
-          response.statusCode != 201 &&
-          response.statusCode != 204) {
-        throw ServerException(
-          message: '请求失败: ${response.statusCode}',
-          code: response.statusCode,
+      String path, {
+      dynamic data,
+      Map<String, dynamic>? queryParameters,
+    }) async {
+      try {
+        final response = await _dioClient.post(
+          path,
+          data: data,
+          queryParameters: queryParameters,
         );
+  
+        // 检查 HTTP 状态码
+        if (response.statusCode != 200 &&
+            response.statusCode != 201 &&
+            response.statusCode != 204) {
+          throw ServerException(
+            message: '请求失败: ${response.statusCode}',
+            code: response.statusCode,
+          );
+        }
+  
+        // 检查响应体中的 code 字段
+        if (response.data != null && response.data is Map<String, dynamic>) {
+          final code = response.data['code'];
+          if (code != null && code != 0) {
+            throw ServerException(
+              message: response.data['message'] ?? '请求失败',
+              code: code,
+            );
+          }
+        }
+      } on ServerException {
+        rethrow;
+      } catch (e) {
+        throw UnknownException(message: e.toString());
       }
-    } on ServerException {
-      rethrow;
-    } catch (e) {
-      throw UnknownException(message: e.toString());
     }
-  }
-
   /// PUT 请求
   Future<T> put<T>(
     String path, {
@@ -151,31 +161,41 @@ class ApiService {
 
   /// PUT 请求（不需要解析响应数据）
   Future<void> putNoData(
-    String path, {
-    dynamic data,
-    Map<String, dynamic>? queryParameters,
-  }) async {
-    try {
-      final response = await _dioClient.put(
-        path,
-        data: data,
-        queryParameters: queryParameters,
-      );
-
-      // 检查 HTTP 状态码
-      if (response.statusCode != 200 && response.statusCode != 204) {
-        throw ServerException(
-          message: '请求失败: ${response.statusCode}',
-          code: response.statusCode,
+      String path, {
+      dynamic data,
+      Map<String, dynamic>? queryParameters,
+    }) async {
+      try {
+        final response = await _dioClient.put(
+          path,
+          data: data,
+          queryParameters: queryParameters,
         );
+  
+        // 检查 HTTP 状态码
+        if (response.statusCode != 200 && response.statusCode != 204) {
+          throw ServerException(
+            message: '请求失败: ${response.statusCode}',
+            code: response.statusCode,
+          );
+        }
+  
+        // 检查响应体中的 code 字段
+        if (response.data != null && response.data is Map<String, dynamic>) {
+          final code = response.data['code'];
+          if (code != null && code != 0) {
+            throw ServerException(
+              message: response.data['message'] ?? '请求失败',
+              code: code,
+            );
+          }
+        }
+      } on ServerException {
+        rethrow;
+      } catch (e) {
+        throw UnknownException(message: e.toString());
       }
-    } on ServerException {
-      rethrow;
-    } catch (e) {
-      throw UnknownException(message: e.toString());
     }
-  }
-
   /// DELETE 请求
   Future<T> delete<T>(
     String path, {
@@ -199,30 +219,41 @@ class ApiService {
 
   /// DELETE 请求（不需要解析响应数据）
   Future<void> deleteNoData(
-    String path, {
-    dynamic data,
-    Map<String, dynamic>? queryParameters,
-  }) async {
-    try {
-      final response = await _dioClient.delete(
-        path,
-        data: data,
-        queryParameters: queryParameters,
-      );
-
-      // 检查 HTTP 状态码
-      if (response.statusCode != 200 && response.statusCode != 204) {
-        throw ServerException(
-          message: '请求失败: ${response.statusCode}',
-          code: response.statusCode,
+      String path, {
+      dynamic data,
+      Map<String, dynamic>? queryParameters,
+    }) async {
+      try {
+        final response = await _dioClient.delete(
+          path,
+          data: data,
+          queryParameters: queryParameters,
         );
+  
+        // 检查 HTTP 状态码
+        if (response.statusCode != 200 && response.statusCode != 204) {
+          throw ServerException(
+            message: '请求失败: ${response.statusCode}',
+            code: response.statusCode,
+          );
+        }
+  
+        // 检查响应体中的 code 字段
+        if (response.data != null && response.data is Map<String, dynamic>) {
+          final code = response.data['code'];
+          if (code != null && code != 0) {
+            throw ServerException(
+              message: response.data['message'] ?? '请求失败',
+              code: code,
+            );
+          }
+        }
+      } on ServerException {
+        rethrow;
+      } catch (e) {
+        throw UnknownException(message: e.toString());
       }
-    } on ServerException {
-      rethrow;
-    } catch (e) {
-      throw UnknownException(message: e.toString());
     }
-  }
 
   /// 上传文件
   Future<T> upload<T>(

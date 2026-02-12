@@ -50,6 +50,8 @@ class PostCard extends StatelessWidget {
                     uncollectPost: di.getIt(),
                     followUser: di.getIt(),
                     unfollowUser: di.getIt(),
+                    getComments: di.getIt(),
+                    createComment: di.getIt(),
                   ),
                   child: PostDetailPage(postId: post.id),
                 );
@@ -64,7 +66,7 @@ class PostCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (firstImage != null)
+              if (firstImage != null && firstImage.url != null && firstImage.url!.isNotEmpty)
                 Stack(
                   children: [
                     ClipRRect(
@@ -72,7 +74,7 @@ class PostCard extends StatelessWidget {
                         top: Radius.circular(AppConstants.radiusS), // 4px 圆角
                       ),
                       child: CachedNetworkImage(
-                        imageUrl: firstImage.url ?? '',
+                        imageUrl: firstImage.url!,
                         width: double.infinity,
                         fit: BoxFit.cover,
                         placeholder: (context, url) => Container(
@@ -150,13 +152,13 @@ class PostCard extends StatelessWidget {
                         children: [
                           CircleAvatar(
                             radius: 8, // 缩小头像
-                            backgroundImage: post.author.avatar != null
+                            backgroundImage: post.author.avatar != null && post.author.avatar!.isNotEmpty
                                 ? CachedNetworkImageProvider(
                                     post.author.avatar!)
                                 : null,
                             backgroundColor:
                                 secondaryLabelColor.withOpacity(0.3),
-                            child: post.author.avatar == null
+                            child: post.author.avatar == null || post.author.avatar!.isEmpty
                                 ? Icon(PhosphorIcons.user(),
                                     size: 10, color: secondaryLabelColor)
                                 : null,

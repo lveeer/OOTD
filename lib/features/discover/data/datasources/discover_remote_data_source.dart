@@ -10,48 +10,110 @@ class DiscoverRemoteDataSource {
   DiscoverRemoteDataSource(this._apiService);
 
   /// 获取热门话题
-  /// 注意：后端暂未实现此接口，返回空列表
   Future<dynamic> getHotTopics({int limit = 10}) async {
-    // 后端暂未实现 /api/v1/topics/hot 接口，返回空列表
-    return {'code': 0, 'message': 'success', 'data': <dynamic>[] };
+    return await _apiService.get(
+      ApiEndpoints.hotTopics,
+      queryParameters: {'limit': limit},
+      parser: (data) => data,
+    );
   }
 
   /// 获取推荐用户
-  /// 注意：后端暂未实现此接口，返回空列表
   Future<dynamic> getRecommendedUsers({
     int page = 1,
     int size = 20,
   }) async {
-    // 后端暂未实现 /api/v1/users/recommended 接口，返回空列表
-    return {'code': 0, 'message': 'success', 'data': <dynamic>[] };
+    return await _apiService.get(
+      ApiEndpoints.recommendedUsers,
+      queryParameters: {'page': page, 'size': size},
+      parser: (data) => data,
+    );
   }
 
   /// 获取趋势帖子
-  /// 使用推荐流接口替代
   Future<dynamic> getTrendingPosts({
     int page = 1,
     int size = 20,
+    String period = '24h',
   }) async {
     return await _apiService.get(
-      ApiEndpoints.recommendFeed,
-      queryParameters: {'page': page, 'size': size},
+      ApiEndpoints.trendingFeed,
+      queryParameters: {'page': page, 'size': size, 'period': period},
       parser: (data) => data,
     );
   }
 
   /// 关注用户
   Future<void> followUser(String userId) async {
-    await _apiService.post(
+    await _apiService.postNoData(
       ApiEndpoints.followUser(int.parse(userId)),
+    );
+  }
+  
+  /// 取消关注用户
+  Future<void> unfollowUser(String userId) async {
+    await _apiService.deleteNoData(
+      ApiEndpoints.unfollowUser(int.parse(userId)),
+    );
+  }  /// 获取话题列表
+  Future<dynamic> getTopics({
+    int page = 1,
+    int size = 20,
+  }) async {
+    return await _apiService.get(
+      ApiEndpoints.topics,
+      queryParameters: {'page': page, 'size': size},
       parser: (data) => data,
     );
   }
 
-  /// 取消关注用户
-  Future<void> unfollowUser(String userId) async {
-    await _apiService.delete(
-      ApiEndpoints.unfollowUser(int.parse(userId)),
+  /// 获取话题详情
+  Future<dynamic> getTopicDetail(int topicId) async {
+    return await _apiService.get(
+      ApiEndpoints.topic(topicId),
       parser: (data) => data,
     );
   }
-}
+
+  /// 搜索话题
+  Future<dynamic> searchTopics({
+    required String keyword,
+    int page = 1,
+    int size = 20,
+  }) async {
+    return await _apiService.get(
+      ApiEndpoints.searchTopics,
+      queryParameters: {
+        'keyword': keyword,
+        'page': page,
+        'size': size,
+      },
+      parser: (data) => data,
+    );
+  }
+
+  /// 关注话题
+
+  Future<void> followTopic(int topicId) async {
+
+    await _apiService.postNoData(
+
+      ApiEndpoints.followTopic(topicId),
+
+    );
+
+  }
+
+  
+
+  /// 取消关注话题
+
+  Future<void> unfollowTopic(int topicId) async {
+
+    await _apiService.deleteNoData(
+
+      ApiEndpoints.unfollowTopic(topicId),
+
+    );
+
+  }}

@@ -41,24 +41,35 @@ class UserCard extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(AppConstants.radiusL),
-                  child: Image.network(
-                    user.avatar,
-                    width: 52,
-                    height: 52,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        width: 52,
-                        height: 52,
-                        color: AppColors.secondaryBackgroundColor(brightness),
-                        child: Icon(
-                          PhosphorIcons.user(),
-                          color: secondaryLabelColor,
-                          size: 24,
+                  child: user.avatar != null && user.avatar!.isNotEmpty
+                      ? Image.network(
+                          user.avatar!,
+                          width: 52,
+                          height: 52,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              width: 52,
+                              height: 52,
+                              color: AppColors.secondaryBackgroundColor(brightness),
+                              child: Icon(
+                                PhosphorIcons.user(),
+                                color: secondaryLabelColor,
+                                size: 24,
+                              ),
+                            );
+                          },
+                        )
+                      : Container(
+                          width: 52,
+                          height: 52,
+                          color: AppColors.secondaryBackgroundColor(brightness),
+                          child: Icon(
+                            PhosphorIcons.user(),
+                            color: secondaryLabelColor,
+                            size: 24,
+                          ),
                         ),
-                      );
-                    },
-                  ),
                 ),
                 if (user.isVerified)
                   Positioned(
@@ -100,7 +111,7 @@ class UserCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    user.bio,
+                    user.bio ?? '',
                     style: TextStyle(
                       color: secondaryLabelColor,
                       fontSize: AppConstants.fontSizeS,

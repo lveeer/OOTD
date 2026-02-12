@@ -11,7 +11,7 @@ class MarkNotificationAsRead {
   MarkNotificationAsRead(this.repository);
 
   Future<Either<Failure, void>> call({
-    required String notificationId,
+    required int notificationId,
   }) {
     return repository.markNotificationAsRead(notificationId: notificationId);
   }

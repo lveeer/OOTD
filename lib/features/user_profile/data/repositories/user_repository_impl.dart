@@ -2,6 +2,8 @@ import 'dart:io';
 import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
 import '../../../../core/errors/failures.dart';
+import '../../../../core/models/api_response.dart';
+import '../../../../core/models/post_models.dart';
 import '../../../../core/models/user_models.dart';
 import '../../../../core/network/api_service.dart';
 import '../../../../shared/services/upload_service.dart';
@@ -109,8 +111,108 @@ class UserRepositoryImpl implements UserRepository {
       followingCount: model.following_count,
       postsCount: model.posts_count,
       isVerified: model.is_verified,
+      isFollowing: model.is_followed,
       createdAt: DateTime.tryParse(model.created_at) ?? DateTime.now(),
       updatedAt: DateTime.tryParse(model.updated_at),
     );
+  }
+
+  @override
+  Future<Either<Failure, PaginatedData<FollowerUser>>> getFollowers({
+    required String userId,
+    int page = 1,
+    int size = 20,
+  }) async {
+    try {
+      final followers = await remoteDataSource.getFollowers(
+        userId: int.parse(userId),
+        page: page,
+        size: size,
+      );
+      return Right(followers);
+    } catch (e) {
+      return Left(ServerFailure(message: '获取粉丝列表失败'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, PaginatedData<FollowerUser>>> getFollowing({
+    required String userId,
+    int page = 1,
+    int size = 20,
+  }) async {
+    try {
+      final following = await remoteDataSource.getFollowing(
+        userId: int.parse(userId),
+        page: page,
+        size: size,
+      );
+      return Right(following);
+    } catch (e) {
+      return Left(ServerFailure(message: '获取关注列表失败'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<Post>>> getUserPosts({
+    required String userId,
+    int page = 1,
+    int size = 20,
+  }) async {
+    try {
+      final response = await remoteDataSource.getUserPosts(
+        userId: int.parse(userId),
+        page: page,
+        size: size,
+      );
+      final posts = response.posts
+          .map((json) => Post.fromJson(json as Map<String, dynamic>))
+          .toList();
+      return Right(posts);
+    } catch (e) {
+      return Left(ServerFailure(message: '获取用户帖子失败'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<Post>>> getUserLikes({
+    required String userId,
+    int page = 1,
+    int size = 20,
+  }) async {
+    try {
+      final response = await remoteDataSource.getUserLikes(
+        userId: int.parse(userId),
+        page: page,
+        size: size,
+      );
+      final posts = response.posts
+          .map((json) => Post.fromJson(json as Map<String, dynamic>))
+          .toList();
+      return Right(posts);
+    } catch (e) {
+      return Left(ServerFailure(message: '获取用户喜欢的帖子失败'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<Post>>> getUserCollections({
+    required String userId,
+    int page = 1,
+    int size = 20,
+  }) async {
+    try {
+      final response = await remoteDataSource.getUserCollections(
+        userId: int.parse(userId),
+        page: page,
+        size: size,
+      );
+      final posts = response.posts
+          .map((json) => Post.fromJson(json as Map<String, dynamic>))
+          .toList();
+      return Right(posts);
+    } catch (e) {
+      return Left(ServerFailure(message: '获取用户收藏的帖子失败'));
+    }
   }
 }

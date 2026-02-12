@@ -41,7 +41,7 @@ class TopicCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (topic.coverImage != null)
+                  if (topic.coverImage != null && topic.coverImage!.isNotEmpty)
                     ClipRRect(
                       borderRadius: BorderRadius.vertical(
                         top: Radius.circular(AppConstants.radiusM),

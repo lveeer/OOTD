@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import '../../../../shared/models/message.dart';
+import '../../../../shared/services/websocket_service.dart';
 import '../../domain/entities/message_entity.dart';
 import '../../domain/usecases/get_messages.dart';
 import '../../domain/usecases/send_message.dart';
@@ -14,22 +16,35 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final GetMessages getMessages;
   final SendMessage sendMessage;
   final MarkMessagesAsRead markMessagesAsRead;
+  final WebSocketService _webSocketService;
 
   String? _currentConversationId;
   int _currentPage = 1;
   final int _pageSize = 20;
 
+  // WebSocket 订阅
+  StreamSubscription<Message>? _messageSubscription;
+  StreamSubscription<TypingStatus>? _typingSubscription;
+  StreamSubscription<ReadReceipt>? _readReceiptSubscription;
+
   ChatBloc({
     required this.getMessages,
     required this.sendMessage,
     required this.markMessagesAsRead,
-  }) : super(const ChatInitial()) {
+    required WebSocketService webSocketService,
+  })  : _webSocketService = webSocketService,
+        super(const ChatInitial()) {
     on<ChatLoadMessagesRequested>(_onLoadMessages);
     on<ChatLoadMoreMessagesRequested>(_onLoadMoreMessages);
     on<ChatSendTextMessage>(_onSendTextMessage);
     on<ChatSendImageMessage>(_onSendImageMessage);
     on<ChatMessageReceived>(_onMessageReceived);
     on<ChatMessageRead>(_onMessageRead);
+    on<ChatTypingStatusChanged>(_onTypingStatusChanged);
+    on<ChatSendTypingStatus>(_onSendTypingStatus);
+
+    // 订阅 WebSocket 流
+    _subscribeToWebSocket();
   }
 
   Future<void> _onLoadMessages(
@@ -44,7 +59,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       GetMessagesParams(
         conversationId: event.conversationId,
         page: _currentPage,
-        pageSize: _pageSize,
+        size: _pageSize,
       ),
     );
 
@@ -81,7 +96,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       GetMessagesParams(
         conversationId: currentState.conversationId,
         page: _currentPage,
-        pageSize: _pageSize,
+        size: _pageSize,
       ),
     );
 
@@ -257,5 +272,90 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         ),
       );
     }
+  }
+
+  // ============ WebSocket 集成 ============
+
+  /// 订阅 WebSocket 流
+  void _subscribeToWebSocket() {
+    // 订阅新消息
+    _messageSubscription = _webSocketService.messageStream.listen(
+      (message) {
+        add(ChatMessageReceived(message: _mapMessageToEntity(message)));
+      },
+    );
+
+    // 订阅输入状态
+    _typingSubscription = _webSocketService.typingStream.listen(
+      (typingStatus) {
+        add(ChatTypingStatusChanged(
+          userId: typingStatus.userId,
+          isTyping: typingStatus.isTyping,
+        ));
+      },
+    );
+
+    // 订阅已读回执
+    _readReceiptSubscription = _webSocketService.readReceiptStream.listen(
+      (readReceipt) {
+        add(ChatMessageRead(messageId: readReceipt.conversationId));
+      },
+    );
+  }
+
+  /// 处理输入状态变更
+  Future<void> _onTypingStatusChanged(
+    ChatTypingStatusChanged event,
+    Emitter<ChatState> emit,
+  ) async {
+    if (state is! ChatMessagesLoaded) return;
+
+    final currentState = state as ChatMessagesLoaded;
+
+    // 只处理当前聊天对象的输入状态
+    if (event.userId == currentState.otherUserId) {
+      emit(currentState.copyWith(isOtherUserTyping: event.isTyping));
+    }
+  }
+
+  /// 发送输入状态
+  Future<void> _onSendTypingStatus(
+    ChatSendTypingStatus event,
+    Emitter<ChatState> emit,
+  ) async {
+    if (_currentConversationId == null) return;
+
+    try {
+      await _webSocketService.sendTypingStatus(
+        conversationId: _currentConversationId!,
+        toUserId: event.toUserId,
+        isTyping: event.isTyping,
+      );
+    } catch (e) {
+      // 发送失败不处理
+    }
+  }
+
+  /// 将 Message 模型映射为 MessageEntity
+  MessageEntity _mapMessageToEntity(Message message) {
+    return MessageEntity(
+      id: message.id,
+      conversationId: message.conversationId,
+      senderId: message.senderId,
+      content: message.content,
+      type: message.type,
+      createdAt: message.createdAt,
+      isRead: message.isRead,
+      isRecalled: message.isRecalled,
+      metadata: message.metadata,
+    );
+  }
+
+  @override
+  Future<void> close() async {
+    await _messageSubscription?.cancel();
+    await _typingSubscription?.cancel();
+    await _readReceiptSubscription?.cancel();
+    return super.close();
   }
 }

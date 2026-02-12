@@ -98,4 +98,30 @@ class FeedRemoteDataSource {
       },
     );
   }
+
+  /// 点赞帖子
+  Future<void> likePost(int postId) async {
+    await _apiService.post(
+      ApiEndpoints.likePost(postId),
+      parser: (data) => null,
+    );
+  }
+
+  /// 取消点赞帖子
+  Future<void> unlikePost(int postId) async {
+    await _apiService.delete(
+      ApiEndpoints.unlikePost(postId),
+      parser: (data) => null,
+    );
+  }
+
+  /// 获取帖子详情
+  Future<Post> getPostDetail(int postId) async {
+    return await _apiService.get(
+      ApiEndpoints.post(postId),
+      parser: (data) {
+        return Post.fromJson(data);
+      },
+    );
+  }
 }

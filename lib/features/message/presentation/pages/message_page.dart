@@ -16,7 +16,12 @@ import '../widgets/notification_item.dart';
 import 'chat_page.dart';
 
 class MessagePage extends StatefulWidget {
-  const MessagePage({super.key});
+  final int initialTabIndex;
+
+  const MessagePage({
+    super.key,
+    this.initialTabIndex = 0,
+  });
 
   @override
   State<MessagePage> createState() => _MessagePageState();
@@ -31,10 +36,18 @@ class _MessagePageState extends State<MessagePage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialTabIndex,
+    );
     _tabController.addListener(_onTabChanged);
-    // 初始加载会话列表
-    context.read<MessageBloc>().add(const MessageFetchConversationsRequested());
+    // 根据初始 Tab 加载对应数据
+    if (widget.initialTabIndex == 0) {
+      context.read<MessageBloc>().add(const MessageFetchConversationsRequested());
+    } else {
+      context.read<MessageBloc>().add(const MessageFetchNotificationsRequested());
+    }
   }
 
   @override
@@ -68,54 +81,6 @@ class _MessagePageState extends State<MessagePage>
     return Scaffold(
       appBar: AppBar(
         title: const Text('消息'),
-        actions: [
-          BlocBuilder<MessageBloc, MessageState>(
-            builder: (context, state) {
-              int unreadCount = 0;
-              if (state is MessageConversationsLoaded) {
-                unreadCount = state.unreadCount;
-              } else if (state is MessageNotificationsLoaded) {
-                unreadCount = state.unreadCount;
-              }
-
-              return Stack(
-                children: [
-                  IconButton(
-                    icon: Icon(PhosphorIcons.bell()),
-                    onPressed: () {
-                      // TODO: 打开通知设置
-                    },
-                  ),
-                  if (unreadCount > 0)
-                    Positioned(
-                      right: 8,
-                      top: 8,
-                      child: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: const BoxDecoration(
-                          color: AppColors.error,
-                          shape: BoxShape.circle,
-                        ),
-                        constraints: const BoxConstraints(
-                          minWidth: 16,
-                          minHeight: 16,
-                        ),
-                        child: Text(
-                          unreadCount > 99 ? '99+' : unreadCount.toString(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-        ],
         bottom: TabBar(
           controller: _tabController,
           labelColor: labelColor,
@@ -217,6 +182,7 @@ class _MessagePageState extends State<MessagePage>
                             getMessages: di.getIt(),
                             sendMessage: di.getIt(),
                             markMessagesAsRead: di.getIt(),
+                            webSocketService: di.getIt(),
                           ),
                           child: ChatPage(
                             conversationId: conversations[index].id,

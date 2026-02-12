@@ -1,59 +1,94 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/di/injection_container.dart' as di;
 import '../../../../core/theme/app_colors.dart';
-import '../../../../shared/models/user.dart';
+import '../../../auth/presentation/blocs/auth_bloc.dart';
+import '../../../auth/domain/entities/user_entity.dart';
+import '../../../message/presentation/blocs/chat_bloc.dart';
+import '../../../message/presentation/pages/chat_page.dart';
 
-class UserProfilePage extends StatefulWidget {
+class UserProfilePage extends StatelessWidget {
   const UserProfilePage({super.key});
-
-  @override
-  State<UserProfilePage> createState() => _UserProfilePageState();
-}
-
-class _UserProfilePageState extends State<UserProfilePage> {
-  final User _mockUser = User(
-    id: 'user_1',
-    nickname: '时尚达人',
-    avatar:
-        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
-    bio: '分享穿搭，发现好物',
-    followersCount: 1234,
-    followingCount: 567,
-    postsCount: 89,
-    isVerified: true,
-    createdAt: DateTime.now(),
-    updatedAt: DateTime.now(),
-  );
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          _buildSliverAppBar(),
-          SliverToBoxAdapter(
-            child: _buildUserInfo(),
+      body: BlocBuilder<AuthBloc, AuthState>(
+        builder: (context, state) {
+          if (state is AuthAuthenticated) {
+            return _UserProfileContent(user: state.user);
+          } else {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+        },
+      ),
+    );
+  }
+}
+
+class _UserProfileContent extends StatelessWidget {
+  final UserEntity user;
+
+  const _UserProfileContent({required this.user});
+
+  String _generateConversationId(String currentUserId, String otherUserId) {
+    // 将两个用户 ID 按字母顺序排序后拼接，确保唯一的 conversationId
+    final ids = [currentUserId, otherUserId]..sort();
+    return '${ids[0]}_${ids[1]}';
+  }
+
+  void _handleMessageButtonPressed(BuildContext context, String currentUserId) {
+    final conversationId = _generateConversationId(currentUserId, user.id);
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => BlocProvider(
+          create: (context) => ChatBloc(
+            getMessages: di.getIt(),
+            sendMessage: di.getIt(),
+            markMessagesAsRead: di.getIt(),
+            webSocketService: di.getIt(),
           ),
-          SliverToBoxAdapter(
-            child: _buildStats(),
+          child: ChatPage(
+            conversationId: conversationId,
+            otherUserId: user.id,
+            otherUserName: user.nickname,
+            otherUserAvatar: user.avatar,
           ),
-          SliverToBoxAdapter(
-            child: _buildBio(),
-          ),
-          SliverToBoxAdapter(
-            child: _buildActionButtons(),
-          ),
-          SliverToBoxAdapter(
-            child: _buildTabs(),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildSliverAppBar() {
+  @override
+  Widget build(BuildContext context) {
+    return CustomScrollView(
+      slivers: [
+        _buildSliverAppBar(context),
+        SliverToBoxAdapter(
+          child: _buildUserInfo(),
+        ),
+        SliverToBoxAdapter(
+          child: _buildStats(),
+        ),
+        SliverToBoxAdapter(
+          child: _buildBio(),
+        ),
+        SliverToBoxAdapter(
+          child: _buildActionButtons(),
+        ),
+        SliverToBoxAdapter(
+          child: _buildTabs(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSliverAppBar(BuildContext context) {
     return SliverAppBar(
       pinned: true,
       backgroundColor: Theme.of(context).brightness == Brightness.light
@@ -97,7 +132,11 @@ class _UserProfilePageState extends State<UserProfilePage> {
           ),
           child: CircleAvatar(
             radius: 50,
-            backgroundImage: CachedNetworkImageProvider(_mockUser.avatar ?? ''),
+            backgroundImage: CachedNetworkImageProvider(
+              user.avatar?.isNotEmpty == true
+                  ? user.avatar!
+                  : AppConstants.defaultAvatarUrl,
+            ),
             backgroundColor: AppColors.grey100,
           ),
         ),
@@ -106,18 +145,18 @@ class _UserProfilePageState extends State<UserProfilePage> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              _mockUser.nickname,
+              user.nickname,
               style: const TextStyle(
                 fontSize: AppConstants.fontSizeXL,
                 fontWeight: FontWeight.bold,
               ),
             ),
-            if (_mockUser.isVerified)
+            if (user.isVerified)
               Padding(
                 padding: const EdgeInsets.only(left: 4),
                 child: Icon(
                   PhosphorIcons.sealCheck(),
-                  color: AppColors.accent, // 黑色
+                  color: AppColors.accent,
                   size: 20,
                 ),
               ),
@@ -133,9 +172,9 @@ class _UserProfilePageState extends State<UserProfilePage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _buildStatItem('${_mockUser.postsCount}', '帖子'),
-          _buildStatItem('${_mockUser.followersCount}', '粉丝'),
-          _buildStatItem('${_mockUser.followingCount}', '关注'),
+          _buildStatItem('${user.postsCount}', '帖子'),
+          _buildStatItem('${user.followersCount}', '粉丝'),
+          _buildStatItem('${user.followingCount}', '关注'),
         ],
       ),
     );
@@ -167,7 +206,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
     return Padding(
       padding: const EdgeInsets.all(AppConstants.spacingL),
       child: Text(
-        _mockUser.bio ?? '',
+        user.bio ?? '',
         style: TextStyle(
           fontSize: AppConstants.fontSizeM,
           color: AppColors.grey700,
@@ -178,27 +217,38 @@ class _UserProfilePageState extends State<UserProfilePage> {
   }
 
   Widget _buildActionButtons() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingL),
-      child: Row(
-        children: [
-          Expanded(
-            child: ElevatedButton.icon(
-              onPressed: () {},
-              icon: Icon(PhosphorIcons.userPlus()),
-              label: const Text('关注'),
-            ),
+    return BlocBuilder<AuthBloc, AuthState>(
+      builder: (context, authState) {
+        String currentUserId = '';
+        if (authState is AuthAuthenticated) {
+          currentUserId = authState.user.id;
+        }
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingL),
+          child: Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: () {},
+                  icon: Icon(PhosphorIcons.userPlus()),
+                  label: const Text('关注'),
+                ),
+              ),
+              const SizedBox(width: AppConstants.spacingM),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: currentUserId.isNotEmpty
+                      ? () => _handleMessageButtonPressed(context, currentUserId)
+                      : null,
+                  icon: Icon(PhosphorIcons.chatCircle()),
+                  label: const Text('私信'),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: AppConstants.spacingM),
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: () {},
-              icon: Icon(PhosphorIcons.chatCircle()),
-              label: const Text('私信'),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 

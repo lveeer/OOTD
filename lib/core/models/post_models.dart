@@ -96,15 +96,70 @@ class AddPostTagRequest {
   Map<String, dynamic> toJson() => _$AddPostTagRequestToJson(this);
 }
 
+/// 帖子标签模型
+@JsonSerializable()
+class PostTag {
+  final int id;
+  final int post_id;
+  final int product_id;
+  final int image_index;
+  final double x;
+  final double y;
+  final String created_at;
+  final SimpleProduct? product;
+
+  PostTag({
+    required this.id,
+    required this.post_id,
+    required this.product_id,
+    required this.image_index,
+    required this.x,
+    required this.y,
+    required this.created_at,
+    this.product,
+  });
+
+  factory PostTag.fromJson(Map<String, dynamic> json) =>
+      _$PostTagFromJson(json);
+
+  Map<String, dynamic> toJson() => _$PostTagToJson(this);
+}
+
+/// 简化商品模型（用于标签中的商品信息）
+@JsonSerializable()
+class SimpleProduct {
+  final String id;
+  final String title;
+  final String image_url;
+  final double price;
+  final double commission;
+  final String? click_url;
+
+  SimpleProduct({
+    required this.id,
+    required this.title,
+    required this.image_url,
+    required this.price,
+    required this.commission,
+    this.click_url,
+  });
+
+  factory SimpleProduct.fromJson(Map<String, dynamic> json) =>
+      _$SimpleProductFromJson(json);
+
+  Map<String, dynamic> toJson() => _$SimpleProductToJson(this);
+}
+
 /// 帖子模型
 @JsonSerializable()
 class Post {
-  final String id;
-  final String author_id;
+  final int id;
+  final int author_id;
   final PostAuthor? author;
   final String content;
   final List<String> images;
   final List<String> topics;
+  final List<PostTag>? tags;
   final String? location;
   final String status;
   final int view_count;
@@ -123,6 +178,7 @@ class Post {
     required this.content,
     required this.images,
     required this.topics,
+    this.tags,
     this.location,
     required this.status,
     required this.view_count,

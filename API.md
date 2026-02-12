@@ -2024,6 +2024,84 @@
 }
 }
 },
+"/api/v1/feed/trending": {
+"get": {
+"description": "按热度排序获取趋势帖子列表，热度计算公式：点赞*1 + 评论*3 + 收藏*5 + 分享*8 + 浏览*0.1。支持按时间周期筛选（24小时、7天、30天）",
+"consumes": [
+"application/json"
+],
+"produces": [
+"application/json"
+],
+"tags": [
+"发现页"
+],
+"summary": "获取趋势帖子",
+"parameters": [
+{
+"minimum": 1,
+"type": "integer",
+"default": 1,
+"description": "页码",
+"name": "page",
+"in": "query"
+},
+{
+"maximum": 100,
+"minimum": 1,
+"type": "integer",
+"default": 20,
+"description": "每页数量",
+"name": "size",
+"in": "query"
+},
+{
+"enum": [
+"24h",
+"7d",
+"30d"
+],
+"type": "string",
+"default": "24h",
+"description": "时间周期：24h-24小时, 7d-7天, 30d-30天",
+"name": "period",
+"in": "query"
+}
+],
+"responses": {
+"200": {
+"description": "OK",
+"schema": {
+"allOf": [
+{
+"$ref": "#/definitions/api.Response"
+},
+{
+"type": "object",
+"properties": {
+"data": {
+"$ref": "#/definitions/dto.FeedResponse"
+}
+}
+}
+]
+}
+},
+"400": {
+"description": "Bad Request",
+"schema": {
+"$ref": "#/definitions/api.Response"
+}
+},
+"500": {
+"description": "Internal Server Error",
+"schema": {
+"$ref": "#/definitions/api.Response"
+}
+}
+}
+}
+},
 "/api/v1/messages/{id}": {
 "delete": {
 "security": [
@@ -4168,6 +4246,67 @@
 }
 }
 },
+"/api/v1/topics/hot": {
+"get": {
+"description": "按帖子数和关注数加权排序获取热门话题列表，权重为 posts_count * 0.6 + followers_count * 0.4",
+"consumes": [
+"application/json"
+],
+"produces": [
+"application/json"
+],
+"tags": [
+"发现页"
+],
+"summary": "获取热门话题",
+"parameters": [
+{
+"maximum": 100,
+"minimum": 1,
+"type": "integer",
+"default": 10,
+"description": "返回数量，最大100",
+"name": "limit",
+"in": "query"
+}
+],
+"responses": {
+"200": {
+"description": "OK",
+"schema": {
+"allOf": [
+{
+"$ref": "#/definitions/api.Response"
+},
+{
+"type": "object",
+"properties": {
+"data": {
+"type": "array",
+"items": {
+"$ref": "#/definitions/dto.TopicResponse"
+}
+}
+}
+}
+]
+}
+},
+"400": {
+"description": "Bad Request",
+"schema": {
+"$ref": "#/definitions/api.Response"
+}
+},
+"500": {
+"description": "Internal Server Error",
+"schema": {
+"$ref": "#/definitions/api.Response"
+}
+}
+}
+}
+},
 "/api/v1/topics/search": {
 "get": {
 "consumes": [
@@ -4589,6 +4728,98 @@
 }
 }
 ]
+}
+}
+}
+}
+},
+"/api/v1/users/recommended": {
+"get": {
+"security": [
+{
+"Bearer": []
+}
+],
+"description": "基于用户画像和内容质量推荐用户，按帖子数和粉丝数计算热度排序，自动排除已关注用户和当前用户。热度计算公式：posts_count * 0.7 + followers_count * 0.3",
+"consumes": [
+"application/json"
+],
+"produces": [
+"application/json"
+],
+"tags": [
+"发现页"
+],
+"summary": "获取推荐用户",
+"parameters": [
+{
+"minimum": 1,
+"type": "integer",
+"default": 1,
+"description": "页码",
+"name": "page",
+"in": "query"
+},
+{
+"maximum": 100,
+"minimum": 1,
+"type": "integer",
+"default": 20,
+"description": "每页数量",
+"name": "size",
+"in": "query"
+}
+],
+"responses": {
+"200": {
+"description": "OK",
+"schema": {
+"allOf": [
+{
+"$ref": "#/definitions/api.Response"
+},
+{
+"type": "object",
+"properties": {
+"data": {
+"allOf": [
+{
+"$ref": "#/definitions/api.PageResponse"
+},
+{
+"type": "object",
+"properties": {
+"items": {
+"type": "array",
+"items": {
+"$ref": "#/definitions/dto.UserResponse"
+}
+}
+}
+}
+]
+}
+}
+}
+]
+}
+},
+"400": {
+"description": "Bad Request",
+"schema": {
+"$ref": "#/definitions/api.Response"
+}
+},
+"401": {
+"description": "Unauthorized",
+"schema": {
+"$ref": "#/definitions/api.Response"
+}
+},
+"500": {
+"description": "Internal Server Error",
+"schema": {
+"$ref": "#/definitions/api.Response"
 }
 }
 }
@@ -5287,11 +5518,14 @@
 "api.PageResponse": {
 "type": "object",
 "properties": {
+"has_more": {
+"type": "boolean"
+},
 "items": {},
 "page": {
 "type": "integer"
 },
-"size": {
+"page_size": {
 "type": "integer"
 },
 "total": {
@@ -5713,7 +5947,7 @@
 "last_message": {
 "$ref": "#/definitions/dto.LastMessage"
 },
-"other_user": {
+"participant": {
 "$ref": "#/definitions/dto.UserSummary"
 },
 "unread_count": {
@@ -6208,6 +6442,20 @@
 "MessageTypeSystem"
 ]
 },
+"dto.NotificationActor": {
+"type": "object",
+"properties": {
+"avatar": {
+"type": "string"
+},
+"id": {
+"type": "string"
+},
+"nickname": {
+"type": "string"
+}
+}
+},
 "dto.NotificationListResponse": {
 "type": "object",
 "properties": {
@@ -6234,14 +6482,8 @@
 "dto.NotificationResponse": {
 "type": "object",
 "properties": {
-"actor_avatar": {
-"type": "string"
-},
-"actor_id": {
-"type": "integer"
-},
-"actor_name": {
-"type": "string"
+"actor": {
+"$ref": "#/definitions/dto.NotificationActor"
 },
 "amount": {
 "description": "字符串类型，避免精度问题",
@@ -6259,7 +6501,10 @@
 "is_read": {
 "type": "boolean"
 },
-"post_id": {
+"target_id": {
+"type": "string"
+},
+"target_type": {
 "type": "string"
 },
 "title": {
@@ -6267,6 +6512,9 @@
 },
 "type": {
 "$ref": "#/definitions/dto.NotificationType"
+},
+"user_id": {
+"type": "integer"
 }
 }
 },
@@ -6674,19 +6922,19 @@
 "dto.ReportStatsResponse": {
 "type": "object",
 "properties": {
-"pending_count": {
+"pending": {
 "type": "integer"
 },
-"processing_count": {
+"processing": {
 "type": "integer"
 },
-"rejected_count": {
+"rejected": {
 "type": "integer"
 },
-"resolved_count": {
+"resolved": {
 "type": "integer"
 },
-"total_count": {
+"total": {
 "type": "integer"
 }
 }
@@ -6756,7 +7004,7 @@
 "dto.SearchHistoryResponse": {
 "type": "object",
 "properties": {
-"history": {
+"items": {
 "type": "array",
 "items": {
 "$ref": "#/definitions/dto.SearchHistoryItem"
@@ -6925,7 +7173,7 @@
 "$ref": "#/definitions/dto.PushResultItem"
 }
 },
-"success_count": {
+"sent_count": {
 "type": "integer"
 }
 }
@@ -7050,6 +7298,9 @@
 },
 "id": {
 "type": "integer"
+},
+"is_followed": {
+"type": "boolean"
 },
 "is_official": {
 "type": "boolean"
@@ -7234,6 +7485,9 @@
 },
 "id": {
 "type": "integer"
+},
+"is_followed": {
+"type": "boolean"
 },
 "is_verified": {
 "type": "boolean"

@@ -144,7 +144,7 @@ class ConversationItem extends StatelessWidget {
             shape: BoxShape.circle,
           ),
           child: ClipOval(
-            child: avatarUrl != null
+            child: avatarUrl != null && avatarUrl.isNotEmpty
                 ? CachedNetworkImage(
                     imageUrl: avatarUrl,
                     fit: BoxFit.cover,

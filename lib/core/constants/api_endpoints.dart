@@ -21,11 +21,14 @@ class ApiEndpoints {
   static String uploadAvatar(int id) => '$basePath/users/$id/avatar';
   static String changePassword(int id) => '$basePath/users/$id/password';
   static String changePhone(int id) => '$basePath/users/$id/phone';
+  static String recommendedUsers = '$basePath/users/recommended';
   static String followUser(int id) => '$basePath/users/$id/follow';
   static String unfollowUser(int id) => '$basePath/users/$id/follow';
   static String getFollowers(int id) => '$basePath/users/$id/followers';
   static String getFollowing(int id) => '$basePath/users/$id/following';
   static String getUserPosts(int id) => '$basePath/users/$id/posts';
+  static String getUserLikes(int id) => '$basePath/users/$id/likes';
+  static String getUserCollections(int id) => '$basePath/users/$id/collections';
   static String searchUsers = '$basePath/users/search';
 
   // 帖子相关
@@ -55,6 +58,7 @@ class ApiEndpoints {
   // Feed相关
   static String feed = '$basePath/feed';
   static String recommendFeed = '$basePath/feed/recommend';
+  static String trendingFeed = '$basePath/feed/trending';
 
   // 收藏相关
   static String collections = '$basePath/collections';
@@ -132,6 +136,7 @@ class ApiEndpoints {
 
   // 话题相关
   static String topics = '$basePath/topics';
+  static String hotTopics = '$basePath/topics/hot';
   static String topic(int id) => '$basePath/topics/$id';
   static String updateTopic(int id) => '$basePath/topics/$id';
   static String deleteTopic(int id) => '$basePath/topics/$id';

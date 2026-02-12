@@ -96,18 +96,35 @@ class FeedRepositoryImpl implements FeedRepository {
 
   @override
   Future<Either<Failure, PostEntity>> toggleLike(String postId) async {
-    // 这个功能需要在 PostRemoteDataSource 中实现
-    // 暂时返回错误，后续可以在 PostRepository 中实现
-    return Left(NotImplementedFailure(message: '点赞功能暂未实现'));
+    try {
+      // 先获取帖子详情以检查当前点赞状态
+      final post = await remoteDataSource.getPostDetail(int.parse(postId));
+
+      if (post.is_liked) {
+        await remoteDataSource.unlikePost(int.parse(postId));
+      } else {
+        await remoteDataSource.likePost(int.parse(postId));
+      }
+
+      // 获取更新后的帖子详情
+      final updatedPost = await remoteDataSource.getPostDetail(int.parse(postId));
+      return Right(_toEntity(updatedPost));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(message: e.message));
+    } catch (e) {
+      return Left(UnknownFailure(message: e.toString()));
+    }
   }
 
   PostEntity _toEntity(dynamic post) {
     if (post is Post) {
       return PostEntity(
-        id: post.id,
+        id: post.id.toString(),
         content: post.content,
         author: User(
-          id: post.author_id,
+          id: post.author_id.toString(),
           nickname: post.author?.nickname ?? '',
           avatar: post.author?.avatar,
           createdAt: DateTime.now(),
@@ -131,25 +148,25 @@ class FeedRepositoryImpl implements FeedRepository {
         isCollected: post.is_collected,
         topics: post.topics,
         createdAt: DateTime.tryParse(post.created_at) ?? DateTime.now(),
-        updatedAt: DateTime.tryParse(post.updated_at),
+        updatedAt: DateTime.tryParse(post.updated_at) ?? DateTime.now(),
       );
     }
     // 处理 Map 类型
     final json = post as Map<String, dynamic>;
     return PostEntity(
-      id: json['id'] as String,
-      content: json['content'] as String,
+      id: (json['id'] ?? '').toString(),
+      content: json['content']?.toString() ?? '',
       author: User(
-        id: json['author_id'] as String,
+        id: (json['author_id'] ?? '').toString(),
         nickname: json['author']?['nickname'] ?? '',
         avatar: json['author']?['avatar'],
         createdAt: DateTime.now(),
       ),
-      images: (json['images'] as List)
+      images: (json['images'] as List? ?? [])
           .map((url) => MediaFile(
-                id: url as String,
-                path: url,
-                url: url,
+                id: url.toString(),
+                path: url.toString(),
+                url: url.toString(),
                 type: MediaType.image,
                 width: 0,
                 height: 0,
@@ -157,14 +174,14 @@ class FeedRepositoryImpl implements FeedRepository {
               ))
           .toList(),
       tags: const [],
-      likesCount: json['like_count'] as int,
-      commentsCount: json['comment_count'] as int,
-      sharesCount: json['share_count'] as int,
-      isLiked: json['is_liked'] as bool,
-      isCollected: json['is_collected'] as bool,
-      topics: (json['topics'] as List).cast<String>(),
-      createdAt: DateTime.tryParse(json['created_at'] as String) ?? DateTime.now(),
-      updatedAt: DateTime.tryParse(json['updated_at'] as String),
+      likesCount: json['like_count'] as int? ?? 0,
+      commentsCount: json['comment_count'] as int? ?? 0,
+      sharesCount: json['share_count'] as int? ?? 0,
+      isLiked: json['is_liked'] as bool? ?? false,
+      isCollected: json['is_collected'] as bool? ?? false,
+      topics: (json['topics'] as List?)?.map((e) => e.toString()).toList() ?? [],
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.now(),
     );
   }
 }

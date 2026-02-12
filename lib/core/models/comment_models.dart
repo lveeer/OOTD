@@ -36,11 +36,11 @@ class CollectPostRequest {
 /// 评论模型
 @JsonSerializable()
 class Comment {
-  final String id;
-  final String post_id;
-  final String user_id;
+  final int id;
+  final int post_id;
+  final int user_id;
   final CommentUser? user;
-  final String? parent_id;
+  final int? parent_id;
   final String content;
   final int like_count;
   final bool is_liked;

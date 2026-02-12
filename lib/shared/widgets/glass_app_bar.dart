@@ -20,6 +20,7 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Color? foregroundColor;
   final VoidCallback? onLeadingTap;
   final bool enableHapticFeedback;
+  final double horizontalPadding;
 
   const GlassAppBar({
     super.key,
@@ -36,6 +37,7 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.foregroundColor,
     this.onLeadingTap,
     this.enableHapticFeedback = true,
+    this.horizontalPadding = 16,
   });
 
   @override
@@ -98,8 +100,8 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
 
     return Padding(
       padding: EdgeInsets.only(
-        left: 16,
-        right: 16,
+        left: horizontalPadding,
+        right: horizontalPadding,
         top: MediaQuery.of(context).padding.top,
         bottom: verticalPadding,
       ),

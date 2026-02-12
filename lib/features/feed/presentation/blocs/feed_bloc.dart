@@ -18,6 +18,7 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
   int _currentPage = 1;
   static const int _pageSize = 20;
   bool _hasMore = true;
+  String _currentCategory = 'recommend';
 
   FeedBloc({
     required this.getFeedUseCase,
@@ -27,25 +28,34 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
     on<FeedRefreshRequested>(_onFeedRefreshRequested);
     on<FeedLoadMoreRequested>(_onFeedLoadMoreRequested);
     on<FeedLikeToggled>(_onFeedLikeToggled);
+    on<FeedCategoryChanged>(_onFeedCategoryChanged);
   }
 
   Future<void> _onFeedFetchRequested(
     FeedFetchRequested event,
     Emitter<FeedState> emit,
   ) async {
-    emit(FeedLoading());
+    emit(FeedLoading(category: _currentCategory));
 
-    final result = await getFeedUseCase(GetFeedParams(
+    final result = await _fetchPostsByCategory(
+      category: _currentCategory,
       page: 1,
       size: _pageSize,
-    ));
+    );
 
     result.fold(
-      (failure) => emit(FeedError(message: _mapFailureToMessage(failure))),
+      (failure) => emit(FeedError(
+        message: _mapFailureToMessage(failure),
+        category: _currentCategory,
+      )),
       (posts) {
         _currentPage = 1;
         _hasMore = posts.length >= _pageSize;
-        emit(FeedLoaded(posts: posts, hasMore: _hasMore));
+        emit(FeedLoaded(
+          posts: posts,
+          hasMore: _hasMore,
+          category: _currentCategory,
+        ));
       },
     );
   }
@@ -61,19 +71,30 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
       currentPosts = (state as FeedRefreshing).posts;
     }
 
-    emit(FeedRefreshing(posts: currentPosts));
-
-    final result = await getFeedUseCase(GetFeedParams(
-      page: 1,
-      size: _pageSize,
+    emit(FeedRefreshing(
+      posts: currentPosts,
+      category: _currentCategory,
     ));
 
+    final result = await _fetchPostsByCategory(
+      category: _currentCategory,
+      page: 1,
+      size: _pageSize,
+    );
+
     result.fold(
-      (failure) => emit(FeedError(message: _mapFailureToMessage(failure))),
+      (failure) => emit(FeedError(
+        message: _mapFailureToMessage(failure),
+        category: _currentCategory,
+      )),
       (posts) {
         _currentPage = 1;
         _hasMore = posts.length >= _pageSize;
-        emit(FeedLoaded(posts: posts, hasMore: _hasMore));
+        emit(FeedLoaded(
+          posts: posts,
+          hasMore: _hasMore,
+          category: _currentCategory,
+        ));
       },
     );
   }
@@ -89,10 +110,11 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
 
     emit(currentState.copyWith(isLoadingMore: true));
 
-    final result = await getFeedUseCase(GetFeedParams(
+    final result = await _fetchPostsByCategory(
+      category: _currentCategory,
       page: _currentPage + 1,
       size: _pageSize,
-    ));
+    );
 
     result.fold(
       (failure) => emit(currentState.copyWith(isLoadingMore: false)),
@@ -126,6 +148,56 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
     }).toList();
 
     emit(currentState.copyWith(posts: updatedPosts));
+  }
+
+  Future<void> _onFeedCategoryChanged(
+    FeedCategoryChanged event,
+    Emitter<FeedState> emit,
+  ) async {
+    _currentCategory = event.category;
+    _currentPage = 1;
+    _hasMore = true;
+
+    emit(FeedLoading(category: _currentCategory));
+
+    final result = await _fetchPostsByCategory(
+      category: _currentCategory,
+      page: 1,
+      size: _pageSize,
+    );
+
+    result.fold(
+      (failure) => emit(FeedError(
+        message: _mapFailureToMessage(failure),
+        category: _currentCategory,
+      )),
+      (posts) {
+        _hasMore = posts.length >= _pageSize;
+        emit(FeedLoaded(
+          posts: posts,
+          hasMore: _hasMore,
+          category: _currentCategory,
+        ));
+      },
+    );
+  }
+
+  Future<Either<Failure, List<PostEntity>>> _fetchPostsByCategory({
+    required String category,
+    required int page,
+    required int size,
+  }) {
+    switch (category) {
+      case 'recommend':
+        return feedRepository.getRecommendFeed(page: page, size: size);
+      case 'following':
+        return feedRepository.getFeed(page: page, size: size);
+      case 'hot':
+        // 暂时使用推荐流作为热门流，后续可以添加专门的接口
+        return feedRepository.getRecommendFeed(page: page, size: size);
+      default:
+        return feedRepository.getRecommendFeed(page: page, size: size);
+    }
   }
 
   String _mapFailureToMessage(Failure failure) {

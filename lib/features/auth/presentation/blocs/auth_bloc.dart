@@ -44,7 +44,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (isLoggedIn) {
       final userResult = await authRepository.getCurrentUser();
       userResult.fold(
-        (failure) => emit(AuthUnauthenticated()),
+        (failure) {
+          // 网络错误或服务器错误不应该强制登出
+          // 只有真正的认证失败（返回null）才会跳转到登录页
+          // getCurrentUser() 内部已经处理了缓存逻辑，如果到这里说明没有缓存
+          // 此时应该保持当前状态或跳转到登录页
+          // 为了用户体验，我们跳转到登录页让用户知道需要重新登录
+          emit(AuthUnauthenticated());
+        },
         (user) => emit(user != null
             ? AuthAuthenticated(user: user)
             : AuthUnauthenticated()),

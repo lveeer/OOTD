@@ -80,9 +80,53 @@ Map<String, dynamic> _$AddPostTagRequestToJson(AddPostTagRequest instance) =>
       'y': instance.y,
     };
 
-Post _$PostFromJson(Map<String, dynamic> json) => Post(
+PostTag _$PostTagFromJson(Map<String, dynamic> json) => PostTag(
+      id: (json['id'] as num).toInt(),
+      post_id: (json['post_id'] as num).toInt(),
+      product_id: (json['product_id'] as num).toInt(),
+      image_index: (json['image_index'] as num).toInt(),
+      x: (json['x'] as num).toDouble(),
+      y: (json['y'] as num).toDouble(),
+      created_at: json['created_at'] as String,
+      product: json['product'] == null
+          ? null
+          : SimpleProduct.fromJson(json['product'] as Map<String, dynamic>),
+    );
+
+Map<String, dynamic> _$PostTagToJson(PostTag instance) => <String, dynamic>{
+      'id': instance.id,
+      'post_id': instance.post_id,
+      'product_id': instance.product_id,
+      'image_index': instance.image_index,
+      'x': instance.x,
+      'y': instance.y,
+      'created_at': instance.created_at,
+      'product': instance.product,
+    };
+
+SimpleProduct _$SimpleProductFromJson(Map<String, dynamic> json) =>
+    SimpleProduct(
       id: json['id'] as String,
-      author_id: json['author_id'] as String,
+      title: json['title'] as String,
+      image_url: json['image_url'] as String,
+      price: (json['price'] as num).toDouble(),
+      commission: (json['commission'] as num).toDouble(),
+      click_url: json['click_url'] as String?,
+    );
+
+Map<String, dynamic> _$SimpleProductToJson(SimpleProduct instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'title': instance.title,
+      'image_url': instance.image_url,
+      'price': instance.price,
+      'commission': instance.commission,
+      'click_url': instance.click_url,
+    };
+
+Post _$PostFromJson(Map<String, dynamic> json) => Post(
+      id: (json['id'] as num).toInt(),
+      author_id: (json['author_id'] as num).toInt(),
       author: json['author'] == null
           ? null
           : PostAuthor.fromJson(json['author'] as Map<String, dynamic>),
@@ -91,6 +135,9 @@ Post _$PostFromJson(Map<String, dynamic> json) => Post(
           (json['images'] as List<dynamic>).map((e) => e as String).toList(),
       topics:
           (json['topics'] as List<dynamic>).map((e) => e as String).toList(),
+      tags: (json['tags'] as List<dynamic>?)
+          ?.map((e) => PostTag.fromJson(e as Map<String, dynamic>))
+          .toList(),
       location: json['location'] as String?,
       status: json['status'] as String,
       view_count: (json['view_count'] as num).toInt(),
@@ -110,6 +157,7 @@ Map<String, dynamic> _$PostToJson(Post instance) => <String, dynamic>{
       'content': instance.content,
       'images': instance.images,
       'topics': instance.topics,
+      'tags': instance.tags,
       'location': instance.location,
       'status': instance.status,
       'view_count': instance.view_count,

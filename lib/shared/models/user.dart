@@ -12,6 +12,7 @@ class User extends Equatable {
   final int followingCount;
   final int postsCount;
   final bool isVerified;
+  final bool isFollowing;
   final DateTime createdAt;
   final DateTime? updatedAt;
 
@@ -27,6 +28,7 @@ class User extends Equatable {
     this.followingCount = 0,
     this.postsCount = 0,
     this.isVerified = false,
+    this.isFollowing = false,
     required this.createdAt,
     this.updatedAt,
   });
@@ -44,6 +46,7 @@ class User extends Equatable {
         followingCount,
         postsCount,
         isVerified,
+        isFollowing,
         createdAt,
         updatedAt,
       ];
@@ -60,6 +63,7 @@ class User extends Equatable {
     int? followingCount,
     int? postsCount,
     bool? isVerified,
+    bool? isFollowing,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -75,6 +79,7 @@ class User extends Equatable {
       followingCount: followingCount ?? this.followingCount,
       postsCount: postsCount ?? this.postsCount,
       isVerified: isVerified ?? this.isVerified,
+      isFollowing: isFollowing ?? this.isFollowing,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -93,6 +98,7 @@ class User extends Equatable {
       'followingCount': followingCount,
       'postsCount': postsCount,
       'isVerified': isVerified,
+      'isFollowing': isFollowing,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
     };

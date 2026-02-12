@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../shared/models/user.dart';
 import '../../../../shared/widgets/loading_widget.dart';
 import '../../../../shared/widgets/empty_widget.dart';
 import '../blocs/post_detail_bloc.dart';
 import '../blocs/post_detail_event.dart';
 import '../blocs/post_detail_state.dart';
 import '../widgets/product_card.dart';
+import '../widgets/comment_item.dart';
 import '../../../user_profile/presentation/pages/user_detail_page.dart';
 
 /// 帖子详情页
@@ -28,6 +29,7 @@ class PostDetailPage extends StatefulWidget {
 class _PostDetailPageState extends State<PostDetailPage> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _commentController = TextEditingController();
+  final FocusNode _commentFocusNode = FocusNode();
   bool _isExpanded = false;
   dynamic _selectedTag;
 
@@ -43,7 +45,12 @@ class _PostDetailPageState extends State<PostDetailPage> {
   void dispose() {
     _scrollController.dispose();
     _commentController.dispose();
+    _commentFocusNode.dispose();
     super.dispose();
+  }
+
+  void _focusCommentInput() {
+    _commentFocusNode.requestFocus();
   }
 
   @override
@@ -146,16 +153,30 @@ class _PostDetailPageState extends State<PostDetailPage> {
       child: PageView.builder(
         itemCount: state.post.images.length,
         itemBuilder: (context, index) {
-          final image = state.post.images[index];
+          final mediaFile = state.post.images[index];
+          final imageUrl = mediaFile.url ?? mediaFile.path;
           return Stack(
             children: [
               // 图片
               Center(
-                child: Image.network(
-                  image.url ?? image.path,
-                  fit: BoxFit.contain,
-                  width: double.infinity,
-                ),
+                child: imageUrl.isNotEmpty
+                    ? Image.network(
+                        imageUrl,
+                        fit: BoxFit.contain,
+                        width: double.infinity,
+                      )
+                    : Container(
+                        color: isDark
+                            ? AppColors.darkFill
+                            : AppColors.lightFill,
+                        child: Icon(
+                          PhosphorIcons.image(),
+                          size: 48,
+                          color: isDark
+                              ? AppColors.darkTertiaryLabel
+                              : AppColors.lightTertiaryLabel,
+                        ),
+                      ),
               ),
               // 标签叠加层
               ...state.post.tags
@@ -367,7 +388,11 @@ class _PostDetailPageState extends State<PostDetailPage> {
               ),
               child: CircleAvatar(
                 radius: 22,
-                backgroundImage: NetworkImage(state.post.author.avatar ?? ''),
+                backgroundImage: NetworkImage(
+                  state.post.author.avatar?.isNotEmpty == true
+                      ? state.post.author.avatar!
+                      : AppConstants.defaultAvatarUrl,
+                ),
               ),
             ),
           ),
@@ -435,15 +460,23 @@ class _PostDetailPageState extends State<PostDetailPage> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
               decoration: BoxDecoration(
-                color: isDark ? Colors.white : Colors.black,
+                color: state.post.author.isFollowing
+                    ? (isDark ? AppColors.darkFill : AppColors.lightFill)
+                    : (isDark ? Colors.white : Colors.black),
+                border: Border.all(
+                  color: isDark ? AppColors.darkSeparator : AppColors.lightSeparator,
+                  width: state.post.author.isFollowing ? 1 : 0,
+                ),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                '关注',
+                state.post.author.isFollowing ? '已关注' : '关注',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.black : Colors.white,
+                  color: state.post.author.isFollowing
+                      ? (isDark ? AppColors.darkLabel : AppColors.lightLabel)
+                      : (isDark ? Colors.black : Colors.white),
                   letterSpacing: 0.3,
                 ),
               ),
@@ -638,46 +671,91 @@ class _PostDetailPageState extends State<PostDetailPage> {
             Center(
               child: Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 32, vertical: 56),
+                    const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
                 decoration: BoxDecoration(
                   color: isDark
                       ? AppColors.darkSecondaryBackground
                       : AppColors.lightSecondaryBackground,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isDark
-                        ? AppColors.darkSeparator
-                        : AppColors.lightSeparator,
-                    width: 0.5,
-                  ),
+                  borderRadius: BorderRadius.circular(AppConstants.radiusM),
                 ),
                 child: Column(
                   children: [
-                    Icon(
-                      PhosphorIcons.chatTeardropText(),
-                      size: 40,
-                      color: isDark
-                          ? AppColors.darkTertiaryLabel
-                          : AppColors.lightTertiaryLabel,
+                    // 图标容器 - 扁平化设计
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? AppColors.darkFill
+                            : AppColors.lightFill,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        PhosphorIcons.chatTeardropText(),
+                        size: 32,
+                        color: isDark
+                            ? AppColors.darkTertiaryLabel
+                            : AppColors.lightTertiaryLabel,
+                      ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
                     Text(
                       '暂无评论',
                       style: TextStyle(
                         fontSize: AppConstants.fontSizeL,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
                         color:
                             isDark ? AppColors.darkLabel : AppColors.lightLabel,
+                        letterSpacing: -0.3,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Text(
-                      '快来抢沙发吧～',
+                      '快来留下你的第一条评论吧',
                       style: TextStyle(
-                        fontSize: AppConstants.fontSizeS,
+                        fontSize: AppConstants.fontSizeM,
                         color: isDark
                             ? AppColors.darkTertiaryLabel
                             : AppColors.lightTertiaryLabel,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    // 发表评论引导 - 扁平化按钮
+                    GestureDetector(
+                      onTap: () {
+                        // 聚焦到底部评论输入框
+                        _focusCommentInput();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDark ? Colors.white : Colors.black,
+                          borderRadius: BorderRadius.circular(AppConstants.radiusM),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              PhosphorIcons.pencilSimple(),
+                              size: 16,
+                              color: isDark ? Colors.black : Colors.white,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '发表评论',
+                              style: TextStyle(
+                                fontSize: AppConstants.fontSizeS + 1,
+                                fontWeight: FontWeight.w600,
+                                color: isDark ? Colors.black : Colors.white,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -689,7 +767,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: state.comments.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 12),
+              separatorBuilder: (context, index) => const SizedBox(height: 8),
               itemBuilder: (context, index) {
                 final comment = state.comments[index];
                 return _buildCommentItem(comment, isDark);
@@ -700,187 +778,77 @@ class _PostDetailPageState extends State<PostDetailPage> {
     );
   }
 
-  Widget _buildCommentItem(Map<String, dynamic> comment, bool isDark) {
-    final author = comment['author'] as Map<String, dynamic>;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark
-            ? AppColors.darkSecondaryBackground
-            : AppColors.lightSecondaryBackground,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark ? AppColors.darkSeparator : AppColors.lightSeparator,
-          width: 0.5,
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 头像
-          CircleAvatar(
-            radius: 18,
-            backgroundImage: NetworkImage(author['avatar'] ?? ''),
-          ),
-          const SizedBox(width: 12),
-          // 评论内容
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 用户名和时间
-                Row(
-                  children: [
-                    Text(
-                      author['nickname'] ?? '匿名用户',
-                      style: TextStyle(
-                        fontSize: AppConstants.fontSizeS,
-                        fontWeight: FontWeight.w600,
-                        color:
-                            isDark ? AppColors.darkLabel : AppColors.lightLabel,
-                      ),
+    Widget _buildCommentItem(Map<String, dynamic> comment, bool isDark) {
+
+      return CommentItem(
+
+        comment: comment,
+
+        isDark: isDark,
+
+        onLike: () {
+
+          // TODO: 实现评论点赞功能
+
+        },
+
+        onReply: () {
+
+          // TODO: 实现回复评论功能
+
+          _focusCommentInput();
+
+        },
+
+              onUserTap: () {
+
+                final author = comment['author'] is Map<String, dynamic>
+
+                    ? comment['author'] as Map<String, dynamic>
+
+                    : <String, dynamic>{};
+
+                if (author.isNotEmpty) {
+
+                  final user = User(
+
+                    id: author['id']?.toString() ?? '',
+
+                    nickname: author['nickname']?.toString() ?? '匿名用户',
+
+                    avatar: author['avatar']?.toString(),
+
+                    followersCount: (author['followersCount'] as num?)?.toInt() ?? 0,
+
+                    followingCount: (author['followingCount'] as num?)?.toInt() ?? 0,
+
+                    postsCount: (author['postsCount'] as num?)?.toInt() ?? 0,
+
+                    isVerified: author['isVerified'] == true,
+
+                    isFollowing: author['isFollowing'] == true,
+
+                    createdAt: DateTime.now(),
+
+                  );
+
+                  Navigator.of(context).push(
+
+                    MaterialPageRoute(
+
+                      builder: (context) => UserDetailPage(user: user),
+
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      _formatTime(comment['createdAt']),
-                      style: TextStyle(
-                        fontSize: AppConstants.fontSizeXS,
-                        color: isDark
-                            ? AppColors.darkTertiaryLabel
-                            : AppColors.lightTertiaryLabel,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                // 评论内容
-                Text(
-                  comment['content'] ?? '',
-                  style: TextStyle(
-                    fontSize: AppConstants.fontSizeM,
-                    color: isDark ? AppColors.darkLabel : AppColors.lightLabel,
-                    height: 1.5,
-                  ),
-                ),
-                // 回复列表
-                if (comment['replies'] != null &&
-                    (comment['replies'] as List).isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color:
-                            isDark ? AppColors.darkFill : AppColors.lightFill,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: (comment['replies'] as List).map((reply) {
-                          final replyAuthor =
-                              reply['author'] as Map<String, dynamic>;
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
-                            child: RichText(
-                              text: TextSpan(
-                                style: TextStyle(
-                                  fontSize: AppConstants.fontSizeS,
-                                  color: isDark
-                                      ? AppColors.darkLabel
-                                      : AppColors.lightLabel,
-                                  height: 1.4,
-                                ),
-                                children: [
-                                  TextSpan(
-                                    text: '${replyAuthor['nickname']} ',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark
-                                          ? AppColors.darkLabel
-                                          : AppColors.lightLabel,
-                                    ),
-                                  ),
-                                  TextSpan(text: reply['content'] ?? ''),
-                                ],
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 10),
-                // 底部操作栏
-                Row(
-                  children: [
-                    // 点赞
-                    GestureDetector(
-                      onTap: () {
-                        // 点赞评论
-                      },
-                      child: Row(
-                        children: [
-                          Icon(
-                            comment['isLiked'] == true
-                                ? PhosphorIcons.heart(PhosphorIconsStyle.fill)
-                                : PhosphorIcons.heart(),
-                            size: 16,
-                            color: comment['isLiked'] == true
-                                ? const Color(0xFFFF2442)
-                                : (isDark
-                                    ? AppColors.darkTertiaryLabel
-                                    : AppColors.lightTertiaryLabel),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${comment['likesCount'] ?? 0}',
-                            style: TextStyle(
-                              fontSize: AppConstants.fontSizeXS,
-                              color: isDark
-                                  ? AppColors.darkTertiaryLabel
-                                  : AppColors.lightTertiaryLabel,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    // 回复
-                    GestureDetector(
-                      onTap: () {
-                        // 回复评论
-                      },
-                      child: Row(
-                        children: [
-                          Icon(
-                            PhosphorIcons.arrowUUpLeft(),
-                            size: 16,
-                            color: isDark
-                                ? AppColors.darkTertiaryLabel
-                                : AppColors.lightTertiaryLabel,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '回复',
-                            style: TextStyle(
-                              fontSize: AppConstants.fontSizeXS,
-                              color: isDark
-                                  ? AppColors.darkTertiaryLabel
-                                  : AppColors.lightTertiaryLabel,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+
+                  );
+
+                }
+
+              },
+
+      );
+
+    }
 
   Widget _buildBottomActionBar(PostDetailLoaded state, bool isDark) {
     return Container(
@@ -903,34 +871,12 @@ class _PostDetailPageState extends State<PostDetailPage> {
         children: [
           // 评论输入框
           Expanded(
-            child: Container(
-              height: 36,
-              decoration: BoxDecoration(
-                color: isDark ? AppColors.darkFill : AppColors.lightFill,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: TextField(
-                controller: _commentController,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: isDark ? AppColors.darkLabel : AppColors.lightLabel,
-                ),
-                decoration: InputDecoration(
-                  hintText: '说点什么...',
-                  hintStyle: TextStyle(
-                    fontSize: 14,
-                    color: isDark
-                        ? AppColors.darkTertiaryLabel
-                        : AppColors.lightTertiaryLabel,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  border: InputBorder.none,
-                  isDense: true,
-                ),
-              ),
+            child: CommentInput(
+              controller: _commentController,
+              focusNode: _commentFocusNode,
+              isDark: isDark,
+              hintText: '说点什么...',
+              onSubmit: _submitComment,
             ),
           ),
           const SizedBox(width: 16),
@@ -993,6 +939,17 @@ class _PostDetailPageState extends State<PostDetailPage> {
         ),
       ),
     );
+  }
+
+  void _submitComment() {
+    final content = _commentController.text.trim();
+    if (content.isEmpty) return;
+
+    context.read<PostDetailBloc>().add(
+      PostDetailCommentSubmitted(content: content),
+    );
+    _commentController.clear();
+    setState(() {});
   }
 
   String _formatTime(dynamic time) {

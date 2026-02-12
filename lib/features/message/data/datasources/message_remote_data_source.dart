@@ -29,14 +29,14 @@ class MessageRemoteDataSource {
 
       final conversationsData = response['conversations'] as List;
       return conversationsData.map((json) {
-        final otherUser = json['other_user'];
+        final participant = json['participant'];
         final lastMessageData = json['last_message'];
 
         return ConversationEntity(
           id: json['id'] as String,
-          otherUserId: otherUser['id'] as String,
-          otherUserName: otherUser['nickname'] as String,
-          otherUserAvatar: otherUser['avatar'] as String?,
+          otherUserId: participant['id'] as String,
+          otherUserName: participant['nickname'] as String,
+          otherUserAvatar: participant['avatar'] as String?,
           lastMessage: lastMessageData != null
               ? MessageEntity(
                   id: lastMessageData['id'].toString(),
@@ -70,12 +70,12 @@ class MessageRemoteDataSource {
         parser: (data) => data,
       );
 
-      final otherUser = response['other_user'];
+      final participant = response['participant'];
       return ConversationEntity(
         id: response['id'] as String,
-        otherUserId: otherUser['id'] as String,
-        otherUserName: otherUser['nickname'] as String,
-        otherUserAvatar: otherUser['avatar'] as String?,
+        otherUserId: participant['id'] as String,
+        otherUserName: participant['nickname'] as String,
+        otherUserAvatar: participant['avatar'] as String?,
         lastMessage: null,
         unreadCount: 0,
         updatedAt: DateTime.now(),
@@ -96,14 +96,14 @@ class MessageRemoteDataSource {
         parser: (data) => data,
       );
 
-      final otherUser = response['other_user'];
+      final participant = response['participant'];
       final lastMessageData = response['last_message'];
 
       return ConversationEntity(
         id: response['id'] as String,
-        otherUserId: otherUser['id'] as String,
-        otherUserName: otherUser['nickname'] as String,
-        otherUserAvatar: otherUser['avatar'] as String?,
+        otherUserId: participant['id'] as String,
+        otherUserName: participant['nickname'] as String,
+        otherUserAvatar: participant['avatar'] as String?,
         lastMessage: lastMessageData != null
             ? MessageEntity(
                 id: lastMessageData['id'].toString(),
@@ -232,14 +232,14 @@ class MessageRemoteDataSource {
         parser: (data) => data,
       );
 
-      final otherUser = response['other_user'];
+      final participant = response['participant'];
       final lastMessageData = response['last_message'];
 
       return ConversationEntity(
         id: response['id'] as String,
-        otherUserId: otherUser['id'] as String,
-        otherUserName: otherUser['nickname'] as String,
-        otherUserAvatar: otherUser['avatar'] as String?,
+        otherUserId: participant['id'] as String,
+        otherUserName: participant['nickname'] as String,
+        otherUserAvatar: participant['avatar'] as String?,
         lastMessage: lastMessageData != null
             ? MessageEntity(
                 id: lastMessageData['id'].toString(),

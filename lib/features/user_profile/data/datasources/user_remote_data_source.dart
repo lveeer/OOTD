@@ -116,4 +116,46 @@ class UserRemoteDataSource {
       },
     );
   }
+
+  /// 获取用户喜欢的帖子列表
+  Future<PostPaginatedResponse> getUserLikes({
+    required int userId,
+    int page = 1,
+    int size = 20,
+  }) async {
+    return await _apiService.get(
+      ApiEndpoints.getUserLikes(userId),
+      queryParameters: {
+        'page': page,
+        'size': size,
+      },
+      parser: (data) {
+        return PostPaginatedResponse.fromJson(
+          data,
+          (json) => json as Map<String, dynamic>,
+        );
+      },
+    );
+  }
+
+  /// 获取用户收藏的帖子列表
+  Future<PostPaginatedResponse> getUserCollections({
+    required int userId,
+    int page = 1,
+    int size = 20,
+  }) async {
+    return await _apiService.get(
+      ApiEndpoints.getUserCollections(userId),
+      queryParameters: {
+        'page': page,
+        'size': size,
+      },
+      parser: (data) {
+        return PostPaginatedResponse.fromJson(
+          data,
+          (json) => json as Map<String, dynamic>,
+        );
+      },
+    );
+  }
 }

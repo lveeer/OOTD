@@ -21,3 +21,12 @@ class FeedLikeToggled extends FeedEvent {
   @override
   List<Object?> get props => [postId];
 }
+
+class FeedCategoryChanged extends FeedEvent {
+  final String category;
+
+  const FeedCategoryChanged({required this.category});
+
+  @override
+  List<Object?> get props => [category];
+}

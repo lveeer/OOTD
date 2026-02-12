@@ -56,11 +56,19 @@ class PostEditorRepositoryImpl implements PostEditorRepository {
         location: location,
       );
 
+      // 验证返回的帖子数据
+      if (post.id == 0) {
+        throw ServerException(
+          message: '发贴失败：后端返回了无效的帖子ID，请检查后端服务',
+          code: 500,
+        );
+      }
+
       // TODO: 处理商品标签
       // 如果有 tags，需要调用 API 添加商品标签
 
       return Right({
-        'postId': post.id,
+        'postId': post.id.toString(),
         'status': 'success',
       });
     } on ServerException catch (e) {

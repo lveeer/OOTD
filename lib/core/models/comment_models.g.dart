@@ -31,13 +31,13 @@ Map<String, dynamic> _$CollectPostRequestToJson(CollectPostRequest instance) =>
     };
 
 Comment _$CommentFromJson(Map<String, dynamic> json) => Comment(
-      id: json['id'] as String,
-      post_id: json['post_id'] as String,
-      user_id: json['user_id'] as String,
+      id: (json['id'] as num).toInt(),
+      post_id: (json['post_id'] as num).toInt(),
+      user_id: (json['user_id'] as num).toInt(),
       user: json['user'] == null
           ? null
           : CommentUser.fromJson(json['user'] as Map<String, dynamic>),
-      parent_id: json['parent_id'] as String?,
+      parent_id: (json['parent_id'] as num?)?.toInt(),
       content: json['content'] as String,
       like_count: (json['like_count'] as num).toInt(),
       is_liked: json['is_liked'] as bool,

@@ -26,6 +26,7 @@ User _$UserFromJson(Map<String, dynamic> json) => User(
       last_login_at: json['last_login_at'] as String?,
       created_at: json['created_at'] as String,
       updated_at: json['updated_at'] as String,
+      is_followed: json['is_followed'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$UserToJson(User instance) => <String, dynamic>{
@@ -48,6 +49,7 @@ Map<String, dynamic> _$UserToJson(User instance) => <String, dynamic>{
       'last_login_at': instance.last_login_at,
       'created_at': instance.created_at,
       'updated_at': instance.updated_at,
+      'is_followed': instance.is_followed,
     };
 
 UpdateProfileRequest _$UpdateProfileRequestFromJson(
@@ -69,12 +71,12 @@ Map<String, dynamic> _$UpdateProfileRequestToJson(
     };
 
 FollowerUser _$FollowerUserFromJson(Map<String, dynamic> json) => FollowerUser(
-      id: json['id'] as String,
+      id: (json['id'] as num).toInt(),
       nickname: json['nickname'] as String?,
       avatar: json['avatar'] as String?,
       is_verified: json['is_verified'] as bool,
-      is_following: json['is_following'] as bool,
-      followed_at: json['followed_at'] as String,
+      is_followed: json['is_followed'] as bool,
+      followed_at: json['followed_at'] as String?,
     );
 
 Map<String, dynamic> _$FollowerUserToJson(FollowerUser instance) =>
@@ -83,15 +85,16 @@ Map<String, dynamic> _$FollowerUserToJson(FollowerUser instance) =>
       'nickname': instance.nickname,
       'avatar': instance.avatar,
       'is_verified': instance.is_verified,
-      'is_following': instance.is_following,
+      'is_followed': instance.is_followed,
       'followed_at': instance.followed_at,
     };
 
 PostAuthor _$PostAuthorFromJson(Map<String, dynamic> json) => PostAuthor(
-      id: json['id'] as String,
+      id: (json['id'] as num).toInt(),
       nickname: json['nickname'] as String?,
       avatar: json['avatar'] as String?,
       is_verified: json['is_verified'] as bool,
+      is_followed: json['is_followed'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$PostAuthorToJson(PostAuthor instance) =>
@@ -100,10 +103,11 @@ Map<String, dynamic> _$PostAuthorToJson(PostAuthor instance) =>
       'nickname': instance.nickname,
       'avatar': instance.avatar,
       'is_verified': instance.is_verified,
+      'is_followed': instance.is_followed,
     };
 
 CommentUser _$CommentUserFromJson(Map<String, dynamic> json) => CommentUser(
-      id: json['id'] as String,
+      id: (json['id'] as num).toInt(),
       nickname: json['nickname'] as String?,
       avatar: json['avatar'] as String?,
     );

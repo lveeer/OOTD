@@ -140,7 +140,7 @@ class PostRemoteDataSource {
   }
 
   /// 获取评论列表
-  Future<CommentPaginatedResponse> getComments({
+  Future<CommentPaginatedResponse<Comment>> getComments({
     required int postId,
     int page = 1,
     int size = 20,
@@ -152,9 +152,9 @@ class PostRemoteDataSource {
         'size': size,
       },
       parser: (data) {
-        return CommentPaginatedResponse.fromJson(
+        return CommentPaginatedResponse<Comment>.fromJson(
           data,
-          (json) => json as Map<String, dynamic>,
+          (json) => Comment.fromJson(json as Map<String, dynamic>),
         );
       },
     );
@@ -217,17 +217,15 @@ class PostRemoteDataSource {
 
   /// 关注用户
   Future<void> followUser(int userId) async {
-    await _apiService.post(
+    await _apiService.postNoData(
       ApiEndpoints.followUser(userId),
-      parser: (data) => null,
     );
   }
 
   /// 取消关注用户
   Future<void> unfollowUser(int userId) async {
-    await _apiService.delete(
+    await _apiService.deleteNoData(
       ApiEndpoints.unfollowUser(userId),
-      parser: (data) => null,
     );
   }
 }

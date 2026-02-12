@@ -13,6 +13,7 @@ class UserEntity extends Equatable {
   final int followingCount;
   final int postsCount;
   final bool isVerified;
+  final bool isFollowing;
   final DateTime createdAt;
   final DateTime? updatedAt;
 
@@ -28,6 +29,7 @@ class UserEntity extends Equatable {
     this.followingCount = 0,
     this.postsCount = 0,
     this.isVerified = false,
+    this.isFollowing = false,
     required this.createdAt,
     this.updatedAt,
   });
@@ -45,7 +47,42 @@ class UserEntity extends Equatable {
         followingCount,
         postsCount,
         isVerified,
+        isFollowing,
         createdAt,
         updatedAt,
       ];
+
+  UserEntity copyWith({
+    String? id,
+    String? nickname,
+    String? avatar,
+    String? background,
+    String? bio,
+    String? phone,
+    String? email,
+    int? followersCount,
+    int? followingCount,
+    int? postsCount,
+    bool? isVerified,
+    bool? isFollowing,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return UserEntity(
+      id: id ?? this.id,
+      nickname: nickname ?? this.nickname,
+      avatar: avatar ?? this.avatar,
+      background: background ?? this.background,
+      bio: bio ?? this.bio,
+      phone: phone ?? this.phone,
+      email: email ?? this.email,
+      followersCount: followersCount ?? this.followersCount,
+      followingCount: followingCount ?? this.followingCount,
+      postsCount: postsCount ?? this.postsCount,
+      isVerified: isVerified ?? this.isVerified,
+      isFollowing: isFollowing ?? this.isFollowing,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
 }

@@ -26,4 +26,26 @@ abstract class DiscoverRepository {
 
   /// 取消关注用户
   Future<Either<Failure, bool>> unfollowUser(String userId);
+
+  /// 获取话题列表
+  Future<Either<Failure, List<TopicEntity>>> getTopics({
+    int page = 1,
+    int size = 20,
+  });
+
+  /// 获取话题详情
+  Future<Either<Failure, TopicEntity>> getTopicDetail(int topicId);
+
+  /// 搜索话题
+  Future<Either<Failure, List<TopicEntity>>> searchTopics({
+    required String keyword,
+    int page = 1,
+    int size = 20,
+  });
+
+  /// 关注话题
+  Future<Either<Failure, bool>> followTopic(int topicId);
+
+  /// 取消关注话题
+  Future<Either<Failure, bool>> unfollowTopic(int topicId);
 }

@@ -24,6 +24,7 @@ class User {
   final String? last_login_at;
   final String created_at;
   final String updated_at;
+  final bool is_followed;
 
   User({
     required this.id,
@@ -45,6 +46,7 @@ class User {
     this.last_login_at,
     required this.created_at,
     required this.updated_at,
+    this.is_followed = false,
   });
 
   factory User.fromJson(Map<String, dynamic> json) => _$UserFromJson(json);
@@ -76,20 +78,20 @@ class UpdateProfileRequest {
 /// 粉丝/关注用户信息
 @JsonSerializable()
 class FollowerUser {
-  final String id;
+  final int id;
   final String? nickname;
   final String? avatar;
   final bool is_verified;
-  final bool is_following;
-  final String followed_at;
+  final bool is_followed;
+  final String? followed_at;
 
   FollowerUser({
     required this.id,
     this.nickname,
     this.avatar,
     required this.is_verified,
-    required this.is_following,
-    required this.followed_at,
+    required this.is_followed,
+    this.followed_at,
   });
 
   factory FollowerUser.fromJson(Map<String, dynamic> json) =>
@@ -101,16 +103,18 @@ class FollowerUser {
 /// 帖子作者信息（简化版）
 @JsonSerializable()
 class PostAuthor {
-  final String id;
+  final int id;
   final String? nickname;
   final String? avatar;
   final bool is_verified;
+  final bool is_followed;
 
   PostAuthor({
     required this.id,
     this.nickname,
     this.avatar,
     required this.is_verified,
+    this.is_followed = false,
   });
 
   factory PostAuthor.fromJson(Map<String, dynamic> json) =>
@@ -122,7 +126,7 @@ class PostAuthor {
 /// 评论用户信息
 @JsonSerializable()
 class CommentUser {
-  final String id;
+  final int id;
   final String? nickname;
   final String? avatar;
 

@@ -16,19 +16,17 @@ class DiscoverRefreshing extends DiscoverState {
   final List<UserEntity> recommendedUsers;
   final List<PostEntity> trendingPosts;
   final Set<String> followedTopics;
-  final Set<String> followedUsers;
 
   const DiscoverRefreshing({
     this.topics = const [],
     this.recommendedUsers = const [],
     this.trendingPosts = const [],
     this.followedTopics = const {},
-    this.followedUsers = const {},
   });
 
   @override
   List<Object?> get props =>
-      [topics, recommendedUsers, trendingPosts, followedTopics, followedUsers];
+      [topics, recommendedUsers, trendingPosts, followedTopics];
 }
 
 class DiscoverLoaded extends DiscoverState {
@@ -36,33 +34,29 @@ class DiscoverLoaded extends DiscoverState {
   final List<UserEntity> recommendedUsers;
   final List<PostEntity> trendingPosts;
   final Set<String> followedTopics;
-  final Set<String> followedUsers;
 
   const DiscoverLoaded({
     this.topics = const [],
     this.recommendedUsers = const [],
     this.trendingPosts = const [],
     this.followedTopics = const {},
-    this.followedUsers = const {},
   });
 
   @override
   List<Object?> get props =>
-      [topics, recommendedUsers, trendingPosts, followedTopics, followedUsers];
+      [topics, recommendedUsers, trendingPosts, followedTopics];
 
   DiscoverLoaded copyWith({
     List<TopicEntity>? topics,
     List<UserEntity>? recommendedUsers,
     List<PostEntity>? trendingPosts,
     Set<String>? followedTopics,
-    Set<String>? followedUsers,
   }) {
     return DiscoverLoaded(
       topics: topics ?? this.topics,
       recommendedUsers: recommendedUsers ?? this.recommendedUsers,
       trendingPosts: trendingPosts ?? this.trendingPosts,
       followedTopics: followedTopics ?? this.followedTopics,
-      followedUsers: followedUsers ?? this.followedUsers,
     );
   }
 }

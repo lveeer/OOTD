@@ -89,4 +89,47 @@ class UserEntity extends Equatable {
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
+
+  /// 转换为JSON（用于存储到Hive）
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'nickname': nickname,
+      'avatar': avatar,
+      'background': background,
+      'bio': bio,
+      'phone': phone,
+      'email': email,
+      'followers_count': followersCount,
+      'following_count': followingCount,
+      'posts_count': postsCount,
+      'is_verified': isVerified,
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt?.toIso8601String(),
+    };
+  }
+
+  /// 从JSON创建实例（用于从Hive读取）
+  factory UserEntity.fromJson(Map<String, dynamic> json, {
+    String? token,
+    String? refreshToken,
+  }) {
+    return UserEntity(
+      id: json['id']?.toString() ?? '',
+      nickname: json['nickname'] ?? '',
+      avatar: json['avatar'],
+      background: json['background'],
+      bio: json['bio'],
+      phone: json['phone']?.toString(),
+      email: json['email'],
+      token: token,
+      refreshToken: refreshToken,
+      followersCount: (json['followers_count'] as num?)?.toInt() ?? 0,
+      followingCount: (json['following_count'] as num?)?.toInt() ?? 0,
+      postsCount: (json['posts_count'] as num?)?.toInt() ?? 0,
+      isVerified: json['is_verified'] as bool? ?? false,
+      createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
+      updatedAt: DateTime.tryParse(json['updated_at']),
+    );
+  }
 }

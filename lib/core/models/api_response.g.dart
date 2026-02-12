@@ -99,7 +99,7 @@ CommentPaginatedResponse<T> _$CommentPaginatedResponseFromJson<T>(
       total: (json['total'] as num).toInt(),
       page: (json['page'] as num).toInt(),
       page_size: (json['page_size'] as num).toInt(),
-      total_pages: (json['total_pages'] as num).toInt(),
+      total_pages: (json['total_pages'] as num?)?.toInt(),
       has_more: json['has_more'] as bool,
     );
 

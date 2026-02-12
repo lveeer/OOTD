@@ -130,6 +130,14 @@ class HiveHelper {
     }
   }
 
+  Future<void> removeUserValue(String key) async {
+    try {
+      await _userBox.delete(key);
+    } catch (e) {
+      AppLogger.error('Failed to remove user value: $key', error: e);
+    }
+  }
+
   Future<void> clearUserData() async {
     try {
       await _userBox.clear();

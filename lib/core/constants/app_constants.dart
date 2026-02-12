@@ -19,6 +19,14 @@ class AppConstants {
   // 当前使用的WebSocket URL（根据环境切换）
   static String get wsUrl => wsUrlProd;
 
+  // WebSocket API 路径 (根据 API 文档: /api/v1/ws)
+  static const String wsPath = '/api/v1/ws';
+
+  // WebSocket 心跳配置
+  static const Duration wsHeartbeatInterval = Duration(seconds: 30);
+  static const Duration wsReconnectInterval = Duration(seconds: 3);
+  static const int wsMaxReconnectAttempts = 10;
+
   // 连接超时
   static const Duration connectTimeout = Duration(seconds: 30);
   static const Duration receiveTimeout = Duration(seconds: 30);
@@ -143,4 +151,8 @@ class AppConstants {
 
   // 分页配置（根据API文档）
   static const int maxPageSize = 100; // 最大每页数量
+
+  // 默认头像
+  static const String defaultAvatarUrl =
+      'https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y';
 }

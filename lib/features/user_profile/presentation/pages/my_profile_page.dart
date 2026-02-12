@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import '../../../post_detail/presentation/blocs/post_detail_bloc.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/di/injection_container.dart' as di;
+import '../../../../core/models/post_models.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/models/user.dart';
 import '../../../auth/domain/repositories/auth_repository.dart';
+import '../../../post_detail/presentation/pages/post_detail_page.dart';
 import '../../../wallet/presentation/pages/wallet_page.dart';
 import '../../domain/entities/user_entity.dart' as userProfile;
+import '../../domain/repositories/user_repository.dart';
 import 'edit_profile_page.dart';
+import 'following_list_page.dart';
 import 'settings_page.dart';
 
 class MyProfilePage extends StatefulWidget {
@@ -26,9 +33,31 @@ class _MyProfilePageState extends State<MyProfilePage> {
   User? _currentUser;
   bool _isLoading = true;
 
+  // 帖子数据
+  List<Post> _posts = [];
+  List<Post> _likedPosts = [];
+  List<Post> _collectedPosts = [];
+
+  // 加载状态
+  bool _isLoadingPosts = false;
+  bool _isLoadingLikes = false;
+  bool _isLoadingCollections = false;
+
+  // 错误信息
+  String? _postsError;
+  String? _likesError;
+  String? _collectionsError;
+
+  // 当前选中的 Tab
+  int _currentTab = 0;
+
+  // UserRepository 实例
+  late final UserRepository _userRepository;
+
   @override
   void initState() {
     super.initState();
+    _userRepository = di.getIt<UserRepository>();
     _loadUserData();
   }
 
@@ -124,6 +153,8 @@ class _MyProfilePageState extends State<MyProfilePage> {
             );
             _isLoading = false;
           });
+          // 加载用户帖子数据
+          _loadUserPosts();
         } else {
           // userEntity 为 null，显示未登录状态
           setState(() {
@@ -145,6 +176,120 @@ class _MyProfilePageState extends State<MyProfilePage> {
         }
       },
     );
+  }
+
+  /// 加载用户帖子列表
+  Future<void> _loadUserPosts() async {
+    if (_currentUser == null) return;
+
+    setState(() {
+      _isLoadingPosts = true;
+      _postsError = null;
+    });
+
+    final result = await _userRepository.getUserPosts(
+      userId: _currentUser!.id,
+      page: 1,
+      size: 20,
+    );
+
+    result.fold(
+      (failure) {
+        setState(() {
+          _postsError = '加载失败，请重试';
+          _isLoadingPosts = false;
+        });
+      },
+      (posts) {
+        setState(() {
+          _posts = posts;
+          _isLoadingPosts = false;
+        });
+      },
+    );
+  }
+
+  /// 加载用户喜欢的帖子列表
+  Future<void> _loadUserLikes() async {
+    if (_currentUser == null) return;
+
+    setState(() {
+      _isLoadingLikes = true;
+      _likesError = null;
+    });
+
+    final result = await _userRepository.getUserLikes(
+      userId: _currentUser!.id,
+      page: 1,
+      size: 20,
+    );
+
+    result.fold(
+      (failure) {
+        setState(() {
+          _likesError = '加载失败，请重试';
+          _isLoadingLikes = false;
+        });
+      },
+      (posts) {
+        setState(() {
+          _likedPosts = posts;
+          _isLoadingLikes = false;
+        });
+      },
+    );
+  }
+
+  /// 加载用户收藏的帖子列表
+  Future<void> _loadUserCollections() async {
+    if (_currentUser == null) return;
+
+    setState(() {
+      _isLoadingCollections = true;
+      _collectionsError = null;
+    });
+
+    final result = await _userRepository.getUserCollections(
+      userId: _currentUser!.id,
+      page: 1,
+      size: 20,
+    );
+
+    result.fold(
+      (failure) {
+        setState(() {
+          _collectionsError = '加载失败，请重试';
+          _isLoadingCollections = false;
+        });
+      },
+      (posts) {
+        setState(() {
+          _collectedPosts = posts;
+          _isLoadingCollections = false;
+        });
+      },
+    );
+  }
+
+  /// 根据当前 Tab 加载对应数据
+  void _loadDataForTab(int tabIndex) {
+    switch (tabIndex) {
+      case 0:
+        if (_posts.isEmpty && !_isLoadingPosts) {
+          _loadUserPosts();
+        }
+        break;
+      case 1:
+        if (_likedPosts.isEmpty && !_isLoadingLikes) {
+          _loadUserLikes();
+        }
+        break;
+      case 2:
+        if (_collectedPosts.isEmpty && !_isLoadingCollections) {
+          _loadUserCollections();
+        }
+        break;
+    }
   }
 
   @override
@@ -236,8 +381,11 @@ class _MyProfilePageState extends State<MyProfilePage> {
                 ),
                 child: CircleAvatar(
                   radius: 50,
-                  backgroundImage:
-                      CachedNetworkImageProvider(_currentUser!.avatar ?? ''),
+                  backgroundImage: CachedNetworkImageProvider(
+                    _currentUser!.avatar?.isNotEmpty == true
+                        ? _currentUser!.avatar!
+                        : AppConstants.defaultAvatarUrl,
+                  ),
                   backgroundColor: AppColors.grey100,
                 ),
               ),
@@ -360,7 +508,10 @@ class _MyProfilePageState extends State<MyProfilePage> {
                     child: CircleAvatar(
                       radius: 50,
                       backgroundImage: CachedNetworkImageProvider(
-                          _currentUser!.avatar ?? ''),
+                        _currentUser!.avatar?.isNotEmpty == true
+                            ? _currentUser!.avatar!
+                            : AppConstants.defaultAvatarUrl,
+                      ),
                       backgroundColor: AppColors.grey100,
                     ),
                   ),
@@ -422,9 +573,67 @@ class _MyProfilePageState extends State<MyProfilePage> {
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           _buildStatItem('${_currentUser!.postsCount}', '帖子'),
-          _buildStatItem('${_currentUser!.followersCount}', '粉丝'),
-          _buildStatItem('${_currentUser!.followingCount}', '关注'),
+          _buildStatItem(
+            '${_currentUser!.followersCount}',
+            '粉丝',
+            onTap: () => _navigateToFollowersList(),
+          ),
+          _buildStatItem(
+            '${_currentUser!.followingCount}',
+            '关注',
+            onTap: () => _navigateToFollowingList(),
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildStatItem(String value, String label, {VoidCallback? onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: AppConstants.fontSizeXL,
+              fontWeight: FontWeight.bold,
+              color: onTap != null ? AppColors.accent : null,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: AppConstants.fontSizeS,
+              color: AppColors.grey600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _navigateToFollowersList() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => FollowingListPage(
+          userId: _currentUser!.id,
+          userName: _currentUser!.nickname,
+          isFollowing: false,
+        ),
+      ),
+    );
+  }
+
+  void _navigateToFollowingList() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => FollowingListPage(
+          userId: _currentUser!.id,
+          userName: _currentUser!.nickname,
+          isFollowing: true,
+        ),
       ),
     );
   }
@@ -559,28 +768,6 @@ class _MyProfilePageState extends State<MyProfilePage> {
     );
   }
 
-  Widget _buildStatItem(String value, String label) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: AppConstants.fontSizeXL,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: AppConstants.fontSizeS,
-            color: AppColors.grey600,
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildBio() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -645,12 +832,18 @@ class _MyProfilePageState extends State<MyProfilePage> {
       length: 3,
       child: Column(
         children: [
-          const TabBar(
-            tabs: [
+          TabBar(
+            tabs: const [
               Tab(text: '帖子'),
               Tab(text: '喜欢'),
               Tab(text: '收藏'),
             ],
+            onTap: (index) {
+              setState(() {
+                _currentTab = index;
+              });
+              _loadDataForTab(index);
+            },
           ),
           SizedBox(
             height: 400,
@@ -668,69 +861,227 @@ class _MyProfilePageState extends State<MyProfilePage> {
   }
 
   Widget _buildPostsTab() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            PhosphorIcons.image(),
-            size: 80,
-            color: AppColors.grey400,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            '暂无帖子',
-            style: TextStyle(
-              color: AppColors.grey600,
-              fontSize: AppConstants.fontSizeM,
+    if (_isLoadingPosts) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_postsError != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(PhosphorIcons.warningCircle(), size: 48, color: Colors.grey),
+            const SizedBox(height: 16),
+            Text(_postsError!),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadUserPosts,
+              child: const Text('重试'),
             ),
-          ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
+    }
+
+    if (_posts.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              PhosphorIcons.image(),
+              size: 80,
+              color: AppColors.grey400,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              '暂无帖子',
+              style: TextStyle(
+                color: AppColors.grey600,
+                fontSize: AppConstants.fontSizeM,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return _buildPostsGrid(_posts);
   }
 
   Widget _buildLikesTab() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            PhosphorIcons.heart(),
-            size: 80,
-            color: AppColors.grey400,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            '暂无喜欢',
-            style: TextStyle(
-              color: AppColors.grey600,
-              fontSize: AppConstants.fontSizeM,
+    if (_isLoadingLikes) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_likesError != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(PhosphorIcons.warningCircle(), size: 48, color: Colors.grey),
+            const SizedBox(height: 16),
+            Text(_likesError!),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadUserLikes,
+              child: const Text('重试'),
             ),
-          ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
+    }
+
+    if (_likedPosts.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              PhosphorIcons.heart(),
+              size: 80,
+              color: AppColors.grey400,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              '暂无喜欢',
+              style: TextStyle(
+                color: AppColors.grey600,
+                fontSize: AppConstants.fontSizeM,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return _buildPostsGrid(_likedPosts);
   }
 
   Widget _buildCollectionsTab() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            PhosphorIcons.bookmark(),
-            size: 80,
-            color: AppColors.grey400,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            '暂无收藏',
-            style: TextStyle(
-              color: AppColors.grey600,
-              fontSize: AppConstants.fontSizeM,
+    if (_isLoadingCollections) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_collectionsError != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(PhosphorIcons.warningCircle(), size: 48, color: Colors.grey),
+            const SizedBox(height: 16),
+            Text(_collectionsError!),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadUserCollections,
+              child: const Text('重试'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_collectedPosts.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              PhosphorIcons.bookmark(),
+              size: 80,
+              color: AppColors.grey400,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              '暂无收藏',
+              style: TextStyle(
+                color: AppColors.grey600,
+                fontSize: AppConstants.fontSizeM,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return _buildPostsGrid(_collectedPosts);
+  }
+
+  Widget _buildPostsGrid(List<Post> posts) {
+    return GridView.builder(
+      padding: const EdgeInsets.all(AppConstants.spacingS),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 2,
+        mainAxisSpacing: 2,
+        childAspectRatio: 1,
+      ),
+      itemCount: posts.length,
+      itemBuilder: (context, index) {
+        final post = posts[index];
+        return _buildPostItem(context, post);
+      },
+    );
+  }
+
+  Widget _buildPostItem(BuildContext context, Post post) {
+    final imageUrl = post.images.isNotEmpty ? post.images.first : null;
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (context) => BlocProvider(
+              create: (context) => PostDetailBloc(
+                getPostDetail: di.getIt(),
+                likePost: di.getIt(),
+                unlikePost: di.getIt(),
+                collectPost: di.getIt(),
+                uncollectPost: di.getIt(),
+                followUser: di.getIt(),
+                unfollowUser: di.getIt(),
+                getComments: di.getIt(),
+                createComment: di.getIt(),
+              ),
+              child: PostDetailPage(postId: post.id.toString()),
             ),
           ),
+        );
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (imageUrl != null && imageUrl.isNotEmpty)
+            CachedNetworkImage(
+              imageUrl: imageUrl,
+              fit: BoxFit.cover,
+              placeholder: (context, url) => Container(
+                color: AppColors.grey200,
+                child: const Center(
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+              errorWidget: (context, url, error) => Container(
+                color: AppColors.grey200,
+                child: Icon(PhosphorIcons.image(), color: AppColors.grey400),
+              ),
+            )
+          else
+            Container(
+              color: AppColors.grey200,
+              child: Icon(PhosphorIcons.image(), color: AppColors.grey400),
+            ),
+          // 显示多图标记
+          if (post.images.length > 1)
+            Positioned(
+              top: 4,
+              right: 4,
+              child: Icon(
+                PhosphorIcons.images(),
+                color: Colors.white,
+                size: 16,
+              ),
+            ),
         ],
       ),
     );

@@ -48,22 +48,28 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   Widget _buildProductImage() {
     return Stack(
       children: [
-        CachedNetworkImage(
-          imageUrl: widget.product.imageUrl,
-          width: double.infinity,
-          height: 400,
-          fit: BoxFit.contain,
-          placeholder: (context, url) => Container(
-            height: 400,
-            color: AppColors.grey100,
-            child: const Center(child: CircularProgressIndicator()),
-          ),
-          errorWidget: (context, url, error) => Container(
-            height: 400,
-            color: AppColors.grey100,
-            child: Icon(PhosphorIcons.image(), size: 80),
-          ),
-        ),
+        widget.product.imageUrl.isNotEmpty
+            ? CachedNetworkImage(
+                imageUrl: widget.product.imageUrl,
+                width: double.infinity,
+                height: 400,
+                fit: BoxFit.contain,
+                placeholder: (context, url) => Container(
+                  height: 400,
+                  color: AppColors.grey100,
+                  child: const Center(child: CircularProgressIndicator()),
+                ),
+                errorWidget: (context, url, error) => Container(
+                  height: 400,
+                  color: AppColors.grey100,
+                  child: Icon(PhosphorIcons.image(), size: 80),
+                ),
+              )
+            : Container(
+                height: 400,
+                color: AppColors.grey100,
+                child: Icon(PhosphorIcons.image(), size: 80),
+              ),
         if (widget.product.discountRate > 0)
           Positioned(
             top: 16,
