@@ -130,7 +130,7 @@ class ReadReceipt {
   }
 }
 
-/// WebSocket 服务
+  /// WebSocket 服务
 /// 
 /// 根据 API 文档实现：
 /// - 连接路径: /api/v1/ws
@@ -143,7 +143,11 @@ class WebSocketService {
   StreamSubscription? _subscription;
   Timer? _heartbeatTimer;
   Timer? _reconnectTimer;
+  Timer? _heartbeatTimeoutTimer; // 心跳超时检测定时器
 
+  // 心跳相关
+  DateTime? _lastPongTime; // 最后一次收到 pong 的时间
+  bool _waitingForPong = false; // 是否正在等待 pong 响应
   // 各种消息流控制器
   final StreamController<Message> _messageController =
       StreamController<Message>.broadcast();
@@ -192,9 +196,20 @@ class WebSocketService {
     required String userId,
     required String token,
   }) async {
+    AppLogger.info('========== WebSocketService.connect() called ==========', tag: 'WebSocketService');
+    AppLogger.info('userId: $userId', tag: 'WebSocketService');
+    AppLogger.info('token length: ${token.length}', tag: 'WebSocketService');
+    AppLogger.info('token preview: ${token.substring(0, token.length > 20 ? 20 : token.length)}...', tag: 'WebSocketService');
+    
     if (_isConnected) {
-      AppLogger.warning('WebSocket already connected', tag: 'WebSocketService');
+      AppLogger.warning('WebSocket already connected, skipping', tag: 'WebSocketService');
       return;
+    }
+
+    // 如果已有连接，先断开
+    if (_channel != null) {
+      AppLogger.info('Cleaning up existing connection', tag: 'WebSocketService');
+      await disconnect();
     }
 
     try {
@@ -202,29 +217,48 @@ class WebSocketService {
       _token = token;
 
       // 根据 API 文档构造 URL: /api/v1/ws?token=JWT_TOKEN
-      final uri = Uri.parse('${AppConstants.wsUrl}${AppConstants.wsPath}')
+      final wsUrl = AppConstants.wsUrl;
+      final wsPath = AppConstants.wsPath;
+      final uri = Uri.parse('$wsUrl$wsPath')
           .replace(queryParameters: {'token': token});
 
-      AppLogger.info('Connecting to WebSocket: $uri', tag: 'WebSocketService');
+      AppLogger.info('Connecting to WebSocket...', tag: 'WebSocketService');
+      AppLogger.info('Base URL: $wsUrl', tag: 'WebSocketService');
+      AppLogger.info('Path: $wsPath', tag: 'WebSocketService');
+      AppLogger.info('Full URI (token hidden): ${uri.toString().replaceFirst(token, '***TOKEN***')}', tag: 'WebSocketService');
 
+      // 创建 WebSocket 连接
       _channel = WebSocketChannel.connect(uri);
+      AppLogger.info('WebSocketChannel created, waiting for connection to be ready...', tag: 'WebSocketService');
 
+      // 等待连接就绪
+      await _channel!.ready;
+      AppLogger.info('WebSocket connection is ready', tag: 'WebSocketService');
+
+      // 监听消息流
       _subscription = _channel!.stream.listen(
         _onMessage,
-        onError: _onError,
-        onDone: _onDone,
+        onError: (error) {
+          AppLogger.error('WebSocket stream error', tag: 'WebSocketService', error: error);
+          _onError(error);
+        },
+        onDone: () {
+          AppLogger.info('WebSocket stream done', tag: 'WebSocketService');
+          _onDone();
+        },
         cancelOnError: false,
       );
+      AppLogger.info('Stream subscription created', tag: 'WebSocketService');
 
       _isConnected = true;
       _reconnectAttempts = 0;
       _connectionController.add(true);
       _startHeartbeat();
 
-      AppLogger.info('WebSocket connected', tag: 'WebSocketService');
-    } catch (e) {
-      AppLogger.error('Failed to connect WebSocket',
-          tag: 'WebSocketService', error: e);
+      AppLogger.info('========== WebSocket connected successfully ==========', tag: 'WebSocketService');
+    } catch (e, stackTrace) {
+      AppLogger.error('========== Failed to connect WebSocket ==========',
+          tag: 'WebSocketService', error: e, stackTrace: stackTrace);
       _isConnected = false;
       _connectionController.add(false);
       throw ConnectionException(message: 'WebSocket 连接失败: $e');
@@ -277,7 +311,11 @@ class WebSocketService {
 
       switch (wsMessage.type) {
         case WebSocketMessageType.pong:
-          AppLogger.debug('Heartbeat pong received', tag: 'WebSocketService');
+          _lastPongTime = DateTime.now();
+          _waitingForPong = false;
+          _heartbeatTimeoutTimer?.cancel();
+          _heartbeatTimeoutTimer = null;
+          AppLogger.info('[Heartbeat] Pong received from server', tag: 'WebSocketService');
           break;
 
         case WebSocketMessageType.message:
@@ -401,7 +439,19 @@ class WebSocketService {
 
   /// 发送心跳 (根据 API 文档: {"type": "ping"})
   void _sendPing() {
-    if (!_isConnected || _channel == null) return;
+    AppLogger.info('[_sendPing] called - _isConnected: $_isConnected, _channel: ${_channel != null}', tag: 'WebSocketService');
+    
+    if (!_isConnected || _channel == null) {
+      AppLogger.warning('Cannot send ping: WebSocket not connected (isConnected: $_isConnected, channel: ${_channel != null})', tag: 'WebSocketService');
+      return;
+    }
+
+    // 如果上一个 ping 还没有收到 pong，说明连接可能已经断开
+    if (_waitingForPong) {
+      AppLogger.warning('Previous ping not responded, connection may be dead', tag: 'WebSocketService');
+      _handleHeartbeatTimeout();
+      return;
+    }
 
     try {
       final pingMessage = WebSocketMessage(
@@ -409,10 +459,41 @@ class WebSocketService {
         content: {},
       );
       _channel!.sink.add(jsonEncode(pingMessage.toJson()));
-      AppLogger.debug('Ping sent', tag: 'WebSocketService');
+      _waitingForPong = true;
+      
+      // 启动心跳超时检测（10秒内必须收到 pong）
+      _heartbeatTimeoutTimer?.cancel();
+      _heartbeatTimeoutTimer = Timer(
+        const Duration(seconds: 10),
+        _handleHeartbeatTimeout,
+      );
+      
+      AppLogger.info('[Heartbeat] Ping sent successfully', tag: 'WebSocketService');
     } catch (e) {
       AppLogger.error('Failed to send ping',
           tag: 'WebSocketService', error: e);
+      _waitingForPong = false;
+    }
+  }
+
+  /// 处理心跳超时
+  void _handleHeartbeatTimeout() {
+    AppLogger.error('Heartbeat timeout - no pong received within 10 seconds', 
+        tag: 'WebSocketService');
+    _waitingForPong = false;
+    _heartbeatTimeoutTimer?.cancel();
+    _heartbeatTimeoutTimer = null;
+    
+    // 标记连接为断开状态并触发重连
+    if (_isConnected) {
+      _isConnected = false;
+      _connectionController.add(false);
+      _stopHeartbeat();
+      
+      // 尝试重连
+      if (_userId != null && _token != null) {
+        _scheduleReconnect();
+      }
     }
   }
 
@@ -440,17 +521,33 @@ class WebSocketService {
   /// 启动心跳 (根据 API 文档: 30 秒间隔)
   void _startHeartbeat() {
     _stopHeartbeat();
+    _lastPongTime = DateTime.now(); // 初始化最后 pong 时间为当前时间
+    _waitingForPong = false;
+    
+    AppLogger.info('Starting heartbeat timer with interval: ${AppConstants.wsHeartbeatInterval.inSeconds}s', tag: 'WebSocketService');
+    
     _heartbeatTimer = Timer.periodic(
       AppConstants.wsHeartbeatInterval,
-      (_) => _sendPing(),
+      (_) {
+        AppLogger.info('[Heartbeat] Timer tick - calling _sendPing()', tag: 'WebSocketService');
+        _sendPing();
+      },
     );
-    AppLogger.info('Heartbeat started', tag: 'WebSocketService');
+    
+    // 立即发送第一个 ping
+    AppLogger.info('Sending initial ping immediately', tag: 'WebSocketService');
+    _sendPing();
+    
+    AppLogger.info('Heartbeat started successfully', tag: 'WebSocketService');
   }
 
   /// 停止心跳
   void _stopHeartbeat() {
     _heartbeatTimer?.cancel();
     _heartbeatTimer = null;
+    _heartbeatTimeoutTimer?.cancel();
+    _heartbeatTimeoutTimer = null;
+    _waitingForPong = false;
   }
 
   // ============ 错误处理和重连 ============
@@ -570,6 +667,7 @@ class WebSocketService {
 
   /// 释放资源
   void dispose() {
+    _heartbeatTimeoutTimer?.cancel();
     disconnect();
     _messageController.close();
     _notificationController.close();

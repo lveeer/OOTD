@@ -4,7 +4,9 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'core/constants/app_constants.dart';
 import 'core/di/injection_container.dart' as di;
 import 'core/storage/hive_helper.dart';
+import 'core/storage/secure_storage_helper.dart';
 import 'core/theme/app_theme.dart';
+import 'core/utils/logger.dart';
 import 'core/theme/theme_bloc.dart';
 import 'features/auth/presentation/blocs/auth_bloc.dart';
 import 'features/auth/presentation/pages/login_page.dart';
@@ -13,6 +15,7 @@ import 'features/feed/presentation/pages/feed_page.dart';
 import 'features/discover/presentation/blocs/discover_bloc.dart';
 import 'features/discover/presentation/pages/discover_page.dart';
 import 'features/message/presentation/blocs/message_bloc.dart';
+import 'features/message/presentation/blocs/websocket_bloc.dart';
 import 'features/message/presentation/pages/message_page.dart';
 import 'features/post_editor/presentation/blocs/post_editor_bloc.dart';
 import 'features/post_editor/presentation/pages/post_editor_page.dart';
@@ -68,6 +71,9 @@ class OOTDApp extends StatelessWidget {
           ),
         ),
         BlocProvider(
+          create: (context) => di.getIt<WebSocketBloc>(),
+        ),
+        BlocProvider(
           create: (context) => ThemeBloc()..add(const ThemeLoaded()),
         ),
         BlocProvider(
@@ -91,19 +97,44 @@ class OOTDApp extends StatelessWidget {
 }
 
 /// 认证包装器 - 处理登录状态检查和路由
-class AuthWrapper extends StatelessWidget {
+class AuthWrapper extends StatefulWidget {
   const AuthWrapper({super.key});
 
   @override
+  State<AuthWrapper> createState() => _AuthWrapperState();
+}
+
+class _AuthWrapperState extends State<AuthWrapper> {
+  @override
   Widget build(BuildContext context) {
     return BlocListener<AuthBloc, AuthState>(
-      listener: (context, state) {
+      listener: (context, state) async {
         if (state is AuthUnauthenticated) {
           // 未登录,跳转到登录页
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => const LoginPage()),
             (route) => false,
           );
+          // 断开 WebSocket 连接
+          context.read<WebSocketBloc>().add(const WebSocketDisconnectRequested());
+        } else if (state is AuthAuthenticated) {
+          // 登录成功，连接 WebSocket
+          AppLogger.info('AuthAuthenticated - 准备连接 WebSocket, userId: ${state.user.id}');
+          final token = await di.getIt<SecureStorageHelper>().getToken();
+          AppLogger.info('从 SecureStorage 获取 token: ${token != null ? '成功 (长度: ${token.length})' : '失败 (null)'}');
+          if (token != null && token.isNotEmpty) {
+            if (context.mounted) {
+              AppLogger.info('触发 WebSocketConnectRequested 事件');
+              context.read<WebSocketBloc>().add(
+                WebSocketConnectRequested(
+                  userId: state.user.id,
+                  token: token,
+                ),
+              );
+            }
+          } else {
+            AppLogger.warning('Token 为空，无法连接 WebSocket');
+          }
         }
       },
       child: BlocBuilder<AuthBloc, AuthState>(

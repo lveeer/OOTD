@@ -7,7 +7,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../blocs/auth_bloc.dart';
 import 'register_page.dart';
-import '../../../../main.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -106,11 +105,9 @@ class _LoginPageState extends State<LoginPage> {
               );
             }
             if (state is AuthAuthenticated) {
-              // 登录成功，清空导航栈并返回主页面
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const MainScreen()),
-                (route) => false,
-              );
+              // 登录成功，返回 AuthWrapper
+              // 让 AuthWrapper 中的 BlocListener 处理 WebSocket 连接
+              Navigator.of(context).pop();
             }
           },
           builder: (context, state) {

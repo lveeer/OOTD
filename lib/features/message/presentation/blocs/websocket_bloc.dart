@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import '../../../../core/utils/logger.dart';
 import '../../../../shared/models/message.dart';
 import '../../../../shared/services/websocket_service.dart';
 import '../../domain/entities/message_entity.dart';
@@ -155,7 +156,8 @@ class WebSocketBloc extends Bloc<WebSocketEvent, WebSocketState> {
       _subscribeToStreams();
 
       emit(const WebSocketConnected());
-    } catch (e) {
+    } catch (e, stackTrace) {
+      AppLogger.error('WebSocketBloc: 连接失败', error: e, stackTrace: stackTrace);
       emit(WebSocketError('连接失败: $e'));
     }
   }

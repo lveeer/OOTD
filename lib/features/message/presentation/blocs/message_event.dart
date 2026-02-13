@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
 import '../../../../shared/models/message.dart';
-import '../../../../shared/services/websocket_service.dart';
 
 abstract class MessageEvent extends Equatable {
   const MessageEvent();

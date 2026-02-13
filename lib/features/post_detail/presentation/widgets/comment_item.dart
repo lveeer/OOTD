@@ -350,8 +350,9 @@ class CommentItem extends StatelessWidget {
   }
 }
 
-/// 评论输入框组件
-class CommentInput extends StatelessWidget {
+/// 评论输入框组件 - 小红书风格
+/// 点击后展开底部输入面板
+class CommentInput extends StatefulWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final bool isDark;
@@ -368,59 +369,443 @@ class CommentInput extends StatelessWidget {
   });
 
   @override
+  State<CommentInput> createState() => _CommentInputState();
+}
+
+class _CommentInputState extends State<CommentInput> {
+  void _showCommentInputModal() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      enableDrag: true,
+      builder: (context) => _CommentInputModal(
+        controller: widget.controller,
+        focusNode: widget.focusNode,
+        isDark: widget.isDark,
+        hintText: widget.hintText,
+        onSubmit: () {
+          Navigator.of(context).pop();
+          widget.onSubmit?.call();
+        },
+      ),
+    ).then((_) {
+      // 模态框关闭时清空焦点
+      widget.focusNode.unfocus();
+    });
+
+    // 延迟确保模态框打开后再请求焦点
+    Future.delayed(const Duration(milliseconds: 100), () {
+      widget.focusNode.requestFocus();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 40,
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkFill : AppColors.lightFill,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: TextField(
-        controller: controller,
-        focusNode: focusNode,
-        style: TextStyle(
-          fontSize: AppConstants.fontSizeM,
-          color: isDark ? AppColors.darkLabel : AppColors.lightLabel,
+    return GestureDetector(
+      onTap: _showCommentInputModal,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: widget.isDark ? AppColors.darkFill : AppColors.lightFill,
+          borderRadius: BorderRadius.circular(20),
         ),
-        decoration: InputDecoration(
-          hintText: hintText ?? '说点什么...',
-          hintStyle: TextStyle(
-            fontSize: AppConstants.fontSizeM,
-            color: isDark
-                ? AppColors.darkTertiaryLabel
-                : AppColors.lightTertiaryLabel,
-          ),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 10,
-          ),
-          border: InputBorder.none,
-          isDense: true,
-          suffixIcon: ValueListenableBuilder<TextEditingValue>(
-            valueListenable: controller,
-            builder: (context, value, child) {
-              if (value.text.isEmpty) return const SizedBox.shrink();
-              return GestureDetector(
-                onTap: onSubmit,
-                behavior: HitTestBehavior.opaque,
-                child: Container(
-                  margin: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white : Colors.black,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    PhosphorIcons.paperPlaneRight(),
-                    size: 14,
-                    color: isDark ? Colors.black : Colors.white,
-                  ),
+        child: Row(
+          children: [
+            Icon(
+              PhosphorIcons.pencilSimple(),
+              size: 16,
+              color: widget.isDark
+                  ? AppColors.darkTertiaryLabel
+                  : AppColors.lightTertiaryLabel,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                widget.hintText ?? '说点什么...',
+                style: TextStyle(
+                  fontSize: AppConstants.fontSizeM,
+                  color: widget.isDark
+                      ? AppColors.darkTertiaryLabel
+                      : AppColors.lightTertiaryLabel,
                 ),
-              );
-            },
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Icon(
+              PhosphorIcons.paperPlaneRight(),
+              size: 18,
+              color: widget.isDark
+                  ? AppColors.darkTertiaryLabel
+                  : AppColors.lightTertiaryLabel,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 评论输入模态框
+class _CommentInputModal extends StatefulWidget {
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final bool isDark;
+  final String? hintText;
+  final VoidCallback? onSubmit;
+
+  const _CommentInputModal({
+    required this.controller,
+    required this.focusNode,
+    required this.isDark,
+    this.hintText,
+    this.onSubmit,
+  });
+
+  @override
+  State<_CommentInputModal> createState() => _CommentInputModalState();
+}
+
+class _CommentInputModalState extends State<_CommentInputModal> {
+  bool _showEmojiPicker = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomPadding = MediaQuery.of(context).viewInsets.bottom +
+        MediaQuery.of(context).padding.bottom;
+
+    return AnimatedPadding(
+      padding: EdgeInsets.only(bottom: bottomPadding),
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+      child: Container(
+        decoration: BoxDecoration(
+          color: widget.isDark
+              ? AppColors.darkSecondaryBackground
+              : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 顶部拖动条
+              Container(
+                margin: const EdgeInsets.only(top: 12, bottom: 8),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: widget.isDark
+                      ? AppColors.darkTertiaryLabel.withOpacity(0.3)
+                      : AppColors.lightTertiaryLabel.withOpacity(0.3),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              // 输入区域
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    // 展开/收起按钮
+                    GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _showEmojiPicker = false;
+                        });
+                        if (widget.focusNode.hasFocus) {
+                          widget.focusNode.unfocus();
+                        } else {
+                          widget.focusNode.requestFocus();
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: widget.isDark
+                              ? AppColors.darkFill
+                              : AppColors.lightFill,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          PhosphorIcons.arrowsOutSimple(),
+                          size: 20,
+                          color: widget.isDark
+                              ? AppColors.darkSecondaryLabel
+                              : AppColors.lightSecondaryLabel,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    // 输入框
+                    Expanded(
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minHeight: 44,
+                          maxHeight: 120,
+                        ),
+                        decoration: BoxDecoration(
+                          color: widget.isDark
+                              ? AppColors.darkFill
+                              : AppColors.lightFill,
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                        child: TextField(
+                          controller: widget.controller,
+                          focusNode: widget.focusNode,
+                          maxLines: null,
+                          textInputAction: TextInputAction.newline,
+                          keyboardType: TextInputType.multiline,
+                          style: TextStyle(
+                            fontSize: AppConstants.fontSizeM,
+                            color: widget.isDark
+                                ? AppColors.darkLabel
+                                : AppColors.lightLabel,
+                            height: 1.4,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: widget.hintText ?? '说点什么...',
+                            hintStyle: TextStyle(
+                              fontSize: AppConstants.fontSizeM,
+                              color: widget.isDark
+                                  ? AppColors.darkTertiaryLabel
+                                  : AppColors.lightTertiaryLabel,
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            border: InputBorder.none,
+                            isDense: true,
+                          ),
+                          onChanged: (value) {
+                            setState(() {});
+                          },
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    // 发送按钮
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: widget.controller,
+                      builder: (context, value, child) {
+                        final hasText = value.text.trim().isNotEmpty;
+                        return GestureDetector(
+                          onTap: hasText ? widget.onSubmit : null,
+                          behavior: HitTestBehavior.opaque,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: hasText
+                                  ? (widget.isDark ? Colors.white : Colors.black)
+                                  : (widget.isDark
+                                      ? AppColors.darkFill
+                                      : AppColors.lightFill),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              PhosphorIcons.paperPlaneRight(PhosphorIconsStyle.fill),
+                              size: 22,
+                              color: hasText
+                                  ? (widget.isDark ? Colors.black : Colors.white)
+                                  : (widget.isDark
+                                      ? AppColors.darkTertiaryLabel
+                                      : AppColors.lightTertiaryLabel),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              // 快捷操作栏
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  children: [
+                    // @按钮
+                    _buildQuickActionButton(
+                      icon: PhosphorIcons.at(),
+                      label: '@',
+                      onTap: () {
+                        final text = widget.controller.text;
+                        final selection = widget.controller.selection;
+                        widget.controller.text =
+                            '${text.substring(0, selection.start)}@${text.substring(selection.end)}';
+                        widget.controller.selection = TextSelection.collapsed(
+                          offset: selection.start + 1,
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 16),
+                    // #话题按钮
+                    _buildQuickActionButton(
+                      icon: PhosphorIcons.hash(),
+                      label: '#',
+                      onTap: () {
+                        final text = widget.controller.text;
+                        final selection = widget.controller.selection;
+                        widget.controller.text =
+                            '${text.substring(0, selection.start)}#${text.substring(selection.end)}';
+                        widget.controller.selection = TextSelection.collapsed(
+                          offset: selection.start + 1,
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 16),
+                    // 表情按钮
+                    _buildQuickActionButton(
+                      icon: _showEmojiPicker
+                          ? PhosphorIcons.keyboard()
+                          : PhosphorIcons.smiley(),
+                      label: '',
+                      onTap: () {
+                        setState(() {
+                          _showEmojiPicker = !_showEmojiPicker;
+                        });
+                        if (_showEmojiPicker) {
+                          widget.focusNode.unfocus();
+                        } else {
+                          widget.focusNode.requestFocus();
+                        }
+                      },
+                    ),
+                    const Spacer(),
+                    // 字数统计
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: widget.controller,
+                      builder: (context, value, child) {
+                        final length = value.text.length;
+                        return Text(
+                          '$length/500',
+                          style: TextStyle(
+                            fontSize: AppConstants.fontSizeXS,
+                            color: length > 500
+                                ? const Color(0xFFFF2442)
+                                : (widget.isDark
+                                    ? AppColors.darkTertiaryLabel
+                                    : AppColors.lightTertiaryLabel),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              // 表情选择器（可展开）
+              if (_showEmojiPicker)
+                Container(
+                  height: 250,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: widget.isDark
+                        ? AppColors.darkFill
+                        : AppColors.lightFill,
+                    border: Border(
+                      top: BorderSide(
+                        color: widget.isDark
+                            ? AppColors.darkSeparator
+                            : AppColors.lightSeparator,
+                        width: 0.5,
+                      ),
+                    ),
+                  ),
+                  child: _buildEmojiPicker(),
+                ),
+              const SizedBox(height: 8),
+            ],
           ),
         ),
-        onSubmitted: (_) => onSubmit?.call(),
       ),
+    );
+  }
+
+  Widget _buildQuickActionButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 22,
+            color: widget.isDark
+                ? AppColors.darkSecondaryLabel
+                : AppColors.lightSecondaryLabel,
+          ),
+          if (label.isNotEmpty) ...[
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: AppConstants.fontSizeM,
+                fontWeight: FontWeight.w500,
+                color: widget.isDark
+                    ? AppColors.darkSecondaryLabel
+                    : AppColors.lightSecondaryLabel,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmojiPicker() {
+    final emojis = [
+      '😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣',
+      '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰',
+      '😘', '😗', '😙', '😚', '😋', '😛', '😝', '😜',
+      '🤪', '🤨', '🧐', '🤓', '😎', '🥸', '🤩', '🥳',
+      '😏', '😒', '😞', '😔', '😟', '😕', '🙁', '☹️',
+      '😣', '😖', '😫', '😩', '🥺', '😢', '😭', '😤',
+      '😠', '😡', '🤬', '🤯', '😳', '🥵', '🥶', '😱',
+      '😨', '😰', '😥', '😓', '🤗', '🤔', '🤭', '🤫',
+      '👍', '👎', '👏', '🙌', '🤝', '👊', '✊', '🤛',
+      '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍',
+      '🔥', '⭐', '✨', '💫', '💥', '💢', '💦', '💨',
+      '🎉', '🎊', '🎁', '🎈', '🌟', '💡', '❗', '❓',
+    ];
+
+    return GridView.builder(
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 8,
+        childAspectRatio: 1,
+      ),
+      itemCount: emojis.length,
+      itemBuilder: (context, index) {
+        return GestureDetector(
+          onTap: () {
+            final text = widget.controller.text;
+            final selection = widget.controller.selection;
+            widget.controller.text =
+                text.substring(0, selection.start) +
+                    emojis[index] +
+                    text.substring(selection.end);
+            widget.controller.selection = TextSelection.collapsed(
+              offset: selection.start + emojis[index].length,
+            );
+          },
+          behavior: HitTestBehavior.opaque,
+          child: Center(
+            child: Text(
+              emojis[index],
+              style: const TextStyle(fontSize: 28),
+            ),
+          ),
+        );
+      },
     );
   }
 }

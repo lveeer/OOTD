@@ -5,19 +5,19 @@ class AppConstants {
   static const String appVersion = '1.0.0';
 
   // API端点
-  static const String baseUrlLocal = 'http://10.0.2.2:8080';
+  static const String baseUrlLocal = 'http://172.16.0.81:8080';
   static const String baseUrlDev = 'https://dev-api.jinrichuanda.com';
   static const String baseUrlStaging = 'https://staging-api.jinrichuanda.com';
   static const String baseUrlProd = 'https://api.jinrichuanda.com';
 
   // WebSocket端点
-  static const String wsUrlLocal = 'ws://10.0.2.2:8080';
+  static const String wsUrlLocal = 'ws://172.16.0.81:8080';
   static const String wsUrlDev = 'wss://dev-api.jinrichuanda.com';
   static const String wsUrlStaging = 'wss://staging-api.jinrichuanda.com';
   static const String wsUrlProd = 'wss://api.jinrichuanda.com';
 
   // 当前使用的WebSocket URL（根据环境切换）
-  static String get wsUrl => wsUrlProd;
+  static String get wsUrl => wsUrlLocal;
 
   // WebSocket API 路径 (根据 API 文档: /api/v1/ws)
   static const String wsPath = '/api/v1/ws';

@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
-import '../../../../core/usecases/usecase.dart';
-import '../../../../shared/models/message.dart' show Message, SystemNotification;
+import '../../../../shared/models/message.dart' show Message, SystemNotification, NotificationType;
 import '../../../../shared/services/websocket_service.dart';
+import '../../domain/entities/message_entity.dart' show MessageEntity, ConversationEntity, NotificationEntity;
 import '../../domain/usecases/get_conversations.dart';
 import '../../domain/usecases/get_notifications.dart';
 import '../../domain/usecases/mark_as_read.dart';
@@ -203,8 +203,62 @@ class MessageBloc extends Bloc<MessageEvent, MessageState> {
     MessageReceivedFromWebSocket event,
     Emitter<MessageState> emit,
   ) async {
-    // 如果当前是会话列表状态，刷新会话列表
+    final message = event.message;
+
     if (state is MessageConversationsLoaded) {
+      final currentState = state as MessageConversationsLoaded;
+
+      // 查找是否已存在该会话
+      final existingConvIndex = currentState.conversations.indexWhere(
+        (conv) => conv.id == message.conversationId,
+      );
+
+      List<ConversationEntity> updatedConversations;
+
+      if (existingConvIndex >= 0) {
+        // 更新已有会话
+        updatedConversations = List.from(currentState.conversations);
+        final existingConv = updatedConversations[existingConvIndex];
+
+        // 将 Message 转换为 MessageEntity
+        final messageEntity = MessageEntity(
+          id: message.id,
+          conversationId: message.conversationId,
+          senderId: message.senderId,
+          content: message.content,
+          type: message.type,
+          createdAt: message.createdAt,
+          isRead: message.isRead,
+          isRecalled: message.isRecalled,
+          metadata: message.metadata,
+        );
+
+        updatedConversations[existingConvIndex] = existingConv.copyWith(
+          lastMessage: messageEntity,
+          unreadCount: existingConv.unreadCount + 1,
+          updatedAt: message.createdAt,
+        );
+      } else {
+        // 新会话，需要重新获取会话列表（因为缺少对方用户信息）
+        add(const MessageFetchConversationsRequested());
+        return;
+      }
+
+      // 按时间排序（最新的在前）
+      updatedConversations.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+
+      // 计算新的未读总数
+      final newUnreadCount = updatedConversations.fold<int>(
+        0,
+        (sum, conv) => sum + conv.unreadCount,
+      );
+
+      emit(currentState.copyWith(
+        conversations: updatedConversations,
+        unreadCount: newUnreadCount,
+      ));
+    } else {
+      // 如果不在会话列表页面，也刷新一下数据
       add(const MessageFetchConversationsRequested());
     }
   }
@@ -214,9 +268,57 @@ class MessageBloc extends Bloc<MessageEvent, MessageState> {
     NotificationReceivedFromWebSocket event,
     Emitter<MessageState> emit,
   ) async {
-    // 如果当前是通知列表状态，刷新通知列表
+    final notification = event.notification;
+
     if (state is MessageNotificationsLoaded) {
+      final currentState = state as MessageNotificationsLoaded;
+
+      // 将 SystemNotification 类型映射为 NotificationEntity 类型
+      final notificationType = _mapNotificationType(notification.type);
+
+      // 将新通知添加到列表头部
+      final newNotification = NotificationEntity(
+        id: notification.id.toString(),
+        type: notificationType,
+        title: notification.title,
+        content: notification.content,
+        actorId: notification.actor?.id,
+        actorName: notification.actor?.nickname,
+        actorAvatar: notification.actor?.avatar,
+        postId: notification.postId,
+        amount: notification.amount,
+        createdAt: notification.createdAt,
+        isRead: false,
+      );
+
+      final updatedNotifications = [
+        newNotification,
+        ...currentState.notifications,
+      ];
+
+      emit(currentState.copyWith(
+        notifications: updatedNotifications,
+        unreadCount: currentState.unreadCount + 1,
+      ));
+    } else {
+      // 如果不在通知列表页面，刷新数据
       add(const MessageFetchNotificationsRequested());
+    }
+  }
+
+  /// 将共享模型的 NotificationType 映射为领域实体的 NotificationType
+  NotificationType _mapNotificationType(dynamic type) {
+    switch (type.toString()) {
+      case 'NotificationType.like':
+        return NotificationType.like;
+      case 'NotificationType.comment':
+        return NotificationType.comment;
+      case 'NotificationType.follow':
+        return NotificationType.follow;
+      case 'NotificationType.commission':
+        return NotificationType.commission;
+      default:
+        return NotificationType.system;
     }
   }
 

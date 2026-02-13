@@ -5,12 +5,14 @@ import 'package:pull_to_refresh/pull_to_refresh.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/injection_container.dart' as di;
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/empty_widget.dart';
 import '../../../../shared/widgets/loading_widget.dart';
 import '../blocs/message_bloc.dart';
 import '../blocs/message_event.dart';
 import '../blocs/message_state.dart';
 import '../blocs/chat_bloc.dart';
+import '../blocs/websocket_bloc.dart';
 import '../widgets/conversation_item.dart';
 import '../widgets/notification_item.dart';
 import 'chat_page.dart';
@@ -78,9 +80,19 @@ class _MessagePageState extends State<MessagePage>
     final labelColor = AppColors.labelColor(brightness);
     final secondaryLabelColor = AppColors.secondaryLabelColor(brightness);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('消息'),
+    return BlocListener<WebSocketBloc, WebSocketState>(
+      listener: (context, state) {
+        if (state is WebSocketConnected) {
+          AppLogger.info('MessagePage: WebSocket 已连接', tag: 'MessagePage');
+        } else if (state is WebSocketDisconnected) {
+          AppLogger.info('MessagePage: WebSocket 已断开', tag: 'MessagePage');
+        } else if (state is WebSocketError) {
+          AppLogger.error('MessagePage: WebSocket 错误 - ${state.message}', tag: 'MessagePage');
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('消息'),
         bottom: TabBar(
           controller: _tabController,
           labelColor: labelColor,
@@ -101,12 +113,13 @@ class _MessagePageState extends State<MessagePage>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildConversationsTab(),
-          _buildNotificationsTab(),
-        ],
+        body: TabBarView(
+          controller: _tabController,
+          children: [
+            _buildConversationsTab(),
+            _buildNotificationsTab(),
+          ],
+        ),
       ),
     );
   }
