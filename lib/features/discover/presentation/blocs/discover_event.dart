@@ -83,3 +83,20 @@ class DiscoverTopicFollowToggled extends DiscoverEvent {
   @override
   List<Object?> get props => [topicId];
 }
+
+class DiscoverTopicPostsFetchRequested extends DiscoverEvent {
+  final int topicId;
+  final int page;
+  final int size;
+  final String? sortBy;
+
+  const DiscoverTopicPostsFetchRequested({
+    required this.topicId,
+    this.page = 1,
+    this.size = 20,
+    this.sortBy,
+  });
+
+  @override
+  List<Object?> get props => [topicId, page, size, sortBy];
+}

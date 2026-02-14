@@ -144,6 +144,7 @@ class ApiEndpoints {
   static String unfollowTopic(int id) => '$basePath/topics/$id/follow';
   static String searchTopics = '$basePath/topics/search';
   static String topicBySlug(String slug) => '$basePath/topics/slug/$slug';
+  static String topicPosts(int id) => '$basePath/topics/$id/posts';
 
   // 配置相关
   static String config = '$basePath/config';

@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/loading_widget.dart';
 import '../blocs/discover_bloc.dart';
 import '../../domain/entities/topic_entity.dart';
+import 'topic_detail_page.dart';
 
 class TopicsPage extends StatelessWidget {
   const TopicsPage({super.key});
@@ -29,7 +30,8 @@ class _TopicsPageContent extends StatefulWidget {
 
 class _TopicsPageContentState extends State<_TopicsPageContent> {
   final TextEditingController _searchController = TextEditingController();
-
+  String _searchQuery = '';
+  
   @override
   void dispose() {
     _searchController.dispose();
@@ -38,6 +40,24 @@ class _TopicsPageContentState extends State<_TopicsPageContent> {
 
   void _onRefresh(BuildContext context) {
     context.read<DiscoverBloc>().add(DiscoverRefreshRequested());
+  }
+
+  void _onSearch(String keyword) {
+    setState(() {
+      _searchQuery = keyword;
+    });
+    if (keyword.isEmpty) {
+      // 清空搜索时，重新获取话题列表
+      context.read<DiscoverBloc>().add(DiscoverTopicsFetchRequested());
+    } else {
+      // 触发搜索事件
+      context.read<DiscoverBloc>().add(DiscoverTopicsSearchRequested(keyword: keyword));
+    }
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _onSearch('');
   }
 
   @override
@@ -71,6 +91,8 @@ class _TopicsPageContentState extends State<_TopicsPageContent> {
               ),
               child: TextField(
                 controller: _searchController,
+                onChanged: _onSearch,
+                onSubmitted: _onSearch,
                 decoration: InputDecoration(
                   hintText: '搜索话题',
                   hintStyle: TextStyle(
@@ -82,17 +104,14 @@ class _TopicsPageContentState extends State<_TopicsPageContent> {
                     color: secondaryLabelColor,
                     size: 20,
                   ),
-                  suffixIcon: _searchController.text.isNotEmpty
+                  suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
                           icon: Icon(
                             PhosphorIcons.x(),
                             color: secondaryLabelColor,
                             size: 18,
                           ),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() {});
-                          },
+                          onPressed: _clearSearch,
                         )
                       : null,
                   border: InputBorder.none,
@@ -293,79 +312,6 @@ class _TopicsPageContentState extends State<_TopicsPageContent> {
                           ),
                         ],
                       ),      ),
-    );
-  }
-
-  }
-
-class TopicDetailPage extends StatelessWidget {
-  final String topicId;
-  final String topicName;
-
-  const TopicDetailPage({
-    super.key,
-    required this.topicId,
-    required this.topicName,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final brightness = theme.brightness;
-    final labelColor = AppColors.labelColor(brightness);
-    final secondaryLabelColor = AppColors.secondaryLabelColor(brightness);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(topicName),
-        leading: IconButton(
-          icon: Icon(
-            PhosphorIcons.arrowLeft(),
-            color: labelColor,
-          ),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(
-              PhosphorIcons.shareNetwork(),
-              color: labelColor,
-            ),
-            onPressed: () {
-              // TODO: 实现分享功能
-            },
-          ),
-        ],
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              PhosphorIcons.hash(),
-              size: 64,
-              color: secondaryLabelColor,
-            ),
-            const SizedBox(height: AppConstants.spacingL),
-            Text(
-              topicName,
-              style: TextStyle(
-                fontSize: AppConstants.fontSizeXL,
-                fontWeight: FontWeight.w600,
-                color: labelColor,
-              ),
-            ),
-            const SizedBox(height: AppConstants.spacingS),
-            Text(
-              '话题详情页功能开发中',
-              style: TextStyle(
-                fontSize: AppConstants.fontSizeM,
-                color: secondaryLabelColor,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

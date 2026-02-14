@@ -6,6 +6,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../shared/models/user.dart';
 import '../../../../shared/widgets/loading_widget.dart';
 import '../../../../shared/widgets/empty_widget.dart';
+import '../../../../shared/services/browse_history_service.dart';
 import '../blocs/post_detail_bloc.dart';
 import '../blocs/post_detail_event.dart';
 import '../blocs/post_detail_state.dart';
@@ -32,6 +33,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
   final FocusNode _commentFocusNode = FocusNode();
   bool _isExpanded = false;
   dynamic _selectedTag;
+  bool _historySaved = false;
 
   @override
   void initState() {
@@ -51,6 +53,23 @@ class _PostDetailPageState extends State<PostDetailPage> {
 
   void _focusCommentInput() {
     _commentFocusNode.requestFocus();
+  }
+
+  /// 保存浏览历史
+  Future<void> _saveBrowseHistory(PostDetailLoaded state) async {
+    final post = state.post;
+    await BrowseHistoryService.instance.addHistory(
+      BrowseHistoryItem(
+        postId: int.tryParse(post.id) ?? 0,
+        coverImage: post.images.isNotEmpty ? post.images.first.url ?? post.images.first.path : null,
+        content: post.content,
+        likeCount: post.likesCount,
+        commentCount: post.commentsCount,
+        viewedAt: DateTime.now(),
+        authorName: post.author.nickname,
+        authorAvatar: post.author.avatar,
+      ),
+    );
   }
 
   @override
@@ -88,7 +107,14 @@ class _PostDetailPageState extends State<PostDetailPage> {
           ),
         ],
       ),
-      body: BlocBuilder<PostDetailBloc, PostDetailState>(
+      body: BlocConsumer<PostDetailBloc, PostDetailState>(
+        listener: (context, state) {
+          // 保存浏览历史（只保存一次）
+          if (state is PostDetailLoaded && !_historySaved) {
+            _historySaved = true;
+            _saveBrowseHistory(state);
+          }
+        },
         builder: (context, state) {
           if (state is PostDetailLoading) {
             return const LoadingWidget();

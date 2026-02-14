@@ -11,6 +11,7 @@ import '../widgets/user_card.dart';
 import '../widgets/trending_post_card.dart';
 import 'search_page.dart';
 import 'topics_page.dart';
+import 'topic_detail_page.dart';
 import '../../../user_profile/presentation/pages/user_detail_page.dart';
 import '../../../post_detail/presentation/pages/post_detail_page.dart';
 import '../../../post_detail/presentation/blocs/post_detail_bloc.dart';
@@ -348,7 +349,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (context) => _TopicDetailPage(
+                  builder: (context) => TopicDetailPage(
                     topicName: topic.name,
                     topicId: topic.id,
                   ),
@@ -459,67 +460,6 @@ class _DiscoverPageState extends State<DiscoverPage> {
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-/// 话题详情页（占位实现）
-class _TopicDetailPage extends StatelessWidget {
-  final String topicName;
-  final String topicId;
-
-  const _TopicDetailPage({
-    required this.topicName,
-    required this.topicId,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final brightness = theme.brightness;
-    final labelColor = AppColors.labelColor(brightness);
-    final secondaryLabelColor = AppColors.secondaryLabelColor(brightness);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(topicName),
-        leading: IconButton(
-          icon: Icon(
-            PhosphorIcons.arrowLeft(),
-            color: labelColor,
-          ),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              PhosphorIcons.hash(),
-              size: 64,
-              color: secondaryLabelColor,
-            ),
-            const SizedBox(height: AppConstants.spacingL),
-            Text(
-              topicName,
-              style: TextStyle(
-                fontSize: AppConstants.fontSizeXL,
-                fontWeight: FontWeight.w600,
-                color: labelColor,
-              ),
-            ),
-            const SizedBox(height: AppConstants.spacingS),
-            Text(
-              '话题详情页功能开发中',
-              style: TextStyle(
-                fontSize: AppConstants.fontSizeM,
-                color: secondaryLabelColor,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

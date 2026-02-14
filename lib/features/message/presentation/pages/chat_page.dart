@@ -40,6 +40,7 @@ class _ChatPageState extends State<ChatPage> {
   late ChatBloc _chatBloc;
   final SecureStorageHelper _secureStorageHelper = SecureStorageHelper();
   String? _currentUserId;
+  bool _isLoadingUserId = true;
 
   @override
   void initState() {
@@ -61,6 +62,7 @@ class _ChatPageState extends State<ChatPage> {
     if (mounted) {
       setState(() {
         _currentUserId = userId;
+        _isLoadingUserId = false;
       });
     }
   }
@@ -165,7 +167,7 @@ class _ChatPageState extends State<ChatPage> {
           }
         },
         builder: (context, state) {
-          if (state is ChatLoading) {
+          if (state is ChatLoading || _isLoadingUserId) {
             return const LoadingWidget(message: '加载中...');
           }
 
@@ -228,8 +230,7 @@ class _ChatPageState extends State<ChatPage> {
                       itemCount: messages.length,
                       itemBuilder: (context, index) {
                         final message = messages[index];
-                        final isCurrentUser =
-                            _currentUserId != null && message.senderId.toString() == _currentUserId;
+                        final isCurrentUser = message.senderId.toString() == _currentUserId;
 
                         return MessageBubble(
                           message: message,

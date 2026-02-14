@@ -22,6 +22,8 @@ class PostEditorLoaded extends PostEditorState {
   final bool published;
   final String? publishedPostId;
   final String? error;
+  final String? currentDraftId;
+  final bool isLoadingDraft;
 
   const PostEditorLoaded({
     this.images = const [],
@@ -36,6 +38,8 @@ class PostEditorLoaded extends PostEditorState {
     this.published = false,
     this.publishedPostId,
     this.error,
+    this.currentDraftId,
+    this.isLoadingDraft = false,
   });
 
   Tag? get selectedTag {
@@ -61,6 +65,8 @@ class PostEditorLoaded extends PostEditorState {
         published,
         publishedPostId,
         error,
+        currentDraftId,
+        isLoadingDraft,
       ];
 
   PostEditorLoaded copyWith({
@@ -76,6 +82,8 @@ class PostEditorLoaded extends PostEditorState {
     bool? published,
     String? publishedPostId,
     String? error,
+    String? currentDraftId,
+    bool? isLoadingDraft,
   }) {
     return PostEditorLoaded(
       images: images ?? this.images,
@@ -90,6 +98,8 @@ class PostEditorLoaded extends PostEditorState {
       published: published ?? this.published,
       publishedPostId: publishedPostId ?? this.publishedPostId,
       error: error,
+      currentDraftId: currentDraftId ?? this.currentDraftId,
+      isLoadingDraft: isLoadingDraft ?? this.isLoadingDraft,
     );
   }
 }

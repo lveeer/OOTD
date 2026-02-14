@@ -22,9 +22,12 @@ class PostEditorBloc extends Bloc<PostEditorEvent, PostEditorState> {
     on<UpdateTag>(_onUpdateTag);
     on<SelectTag>(_onSelectTag);
     on<UpdateContent>(_onUpdateContent);
+    on<UpdateTopics>(_onUpdateTopics);
     on<SaveDraft>(_onSaveDraft);
     on<PublishPost>(_onPublishPost);
     on<ClearError>(_onClearError);
+    on<LoadDraftToEditor>(_onLoadDraftToEditor);
+    on<ResetEditor>(_onResetEditor);
   }
 
   Future<void> _onAddImages(
@@ -127,6 +130,16 @@ class PostEditorBloc extends Bloc<PostEditorEvent, PostEditorState> {
     if (state is PostEditorLoaded) {
       final currentState = state as PostEditorLoaded;
       emit(currentState.copyWith(content: event.content));
+    }
+  }
+
+  Future<void> _onUpdateTopics(
+    UpdateTopics event,
+    Emitter<PostEditorState> emit,
+  ) async {
+    if (state is PostEditorLoaded) {
+      final currentState = state as PostEditorLoaded;
+      emit(currentState.copyWith(topics: event.topics));
     }
   }
 
@@ -240,5 +253,49 @@ class PostEditorBloc extends Bloc<PostEditorEvent, PostEditorState> {
       default:
         return failure.message.isNotEmpty ? failure.message : '未知错误';
     }
+  }
+
+  Future<void> _onLoadDraftToEditor(
+    LoadDraftToEditor event,
+    Emitter<PostEditorState> emit,
+  ) async {
+    emit(const PostEditorLoaded(isLoadingDraft: true));
+
+    final result = await repository.getDraft(event.draftId);
+
+    result.fold(
+      (failure) => emit(PostEditorLoaded(
+        error: _mapFailureToMessage(failure),
+      )),
+      (draft) {
+        // 将草稿图片 URL 转换为 MediaFile
+        final images = draft.images.map((url) {
+          return MediaFile(
+            id: '',
+            path: '',
+            url: url,
+            type: MediaType.image,
+            width: 1,
+            height: 1,
+            size: 0,
+          );
+        }).toList();
+
+        emit(PostEditorLoaded(
+          images: images,
+          content: draft.content ?? '',
+          topics: draft.topics,
+          location: draft.location,
+          currentDraftId: draft.id,
+        ));
+      },
+    );
+  }
+
+  void _onResetEditor(
+    ResetEditor event,
+    Emitter<PostEditorState> emit,
+  ) {
+    emit(const PostEditorLoaded());
   }
 }

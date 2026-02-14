@@ -3,6 +3,7 @@ import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
+import '../../../../core/models/draft_models.dart';
 import '../../../../core/models/post_models.dart';
 import '../../../../shared/models/media_file.dart';
 import '../../../../shared/models/tag.dart';
@@ -131,6 +132,51 @@ class PostEditorRepositoryImpl implements PostEditorRepository {
         category: 'post',
       );
       return Right(response.url);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(message: e.message));
+    } catch (e) {
+      return Left(UnknownFailure(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<Draft>>> getDrafts({
+    int page = 1,
+    int size = 20,
+  }) async {
+    try {
+      final response = await draftDataSource.getDrafts(page: page, size: size);
+      return Right(response.drafts.cast<Draft>());
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(message: e.message));
+    } catch (e) {
+      return Left(UnknownFailure(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Draft>> getDraft(String draftId) async {
+    try {
+      final draft = await draftDataSource.getDraft(int.parse(draftId));
+      return Right(draft);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(message: e.message));
+    } catch (e) {
+      return Left(UnknownFailure(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> deleteDraft(String draftId) async {
+    try {
+      await draftDataSource.deleteDraft(int.parse(draftId));
+      return const Right(null);
     } on ServerException catch (e) {
       return Left(ServerFailure(message: e.message));
     } on NetworkException catch (e) {

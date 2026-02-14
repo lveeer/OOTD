@@ -42,6 +42,7 @@ class DiscoverBloc extends Bloc<DiscoverEvent, DiscoverState> {
     on<DiscoverTopicDetailFetchRequested>(_onDiscoverTopicDetailFetchRequested);
     on<DiscoverTopicsSearchRequested>(_onDiscoverTopicsSearchRequested);
     on<DiscoverTopicFollowToggled>(_onDiscoverTopicFollowToggled);
+    on<DiscoverTopicPostsFetchRequested>(_onDiscoverTopicPostsFetchRequested);
   }
 
   Future<void> _onDiscoverFetchRequested(
@@ -312,6 +313,65 @@ class DiscoverBloc extends Bloc<DiscoverEvent, DiscoverState> {
           updatedFollowedTopics.add(topicIdStr);
         }
         emit(currentState.copyWith(followedTopics: updatedFollowedTopics));
+      },
+    );
+  }
+
+  Future<void> _onDiscoverTopicPostsFetchRequested(
+    DiscoverTopicPostsFetchRequested event,
+    Emitter<DiscoverState> emit,
+  ) async {
+    // 首次加载时显示加载状态
+    if (event.page == 1) {
+      emit(DiscoverTopicDetailLoading(topicId: event.topicId));
+    }
+
+    // 并行获取话题详情和帖子列表
+    final results = await Future.wait([
+      getTopicDetail(GetTopicDetailParams(topicId: event.topicId)),
+      repository.getTopicPosts(
+        topicId: event.topicId,
+        page: event.page,
+        size: event.size,
+        sortBy: event.sortBy,
+      ),
+    ]);
+
+    final topicResult = results[0] as Either<Failure, TopicEntity>;
+    final postsResult = results[1] as Either<Failure, List<PostEntity>>;
+
+    topicResult.fold(
+      (failure) => emit(DiscoverTopicDetailError(
+        message: _mapFailureToMessage(failure),
+        topicId: event.topicId,
+      )),
+      (topic) {
+        postsResult.fold(
+          (failure) => emit(DiscoverTopicDetailError(
+            message: _mapFailureToMessage(failure),
+            topicId: event.topicId,
+          )),
+          (posts) {
+            // 如果是加载更多，追加帖子
+            if (state is DiscoverTopicDetailLoaded && event.page > 1) {
+              final currentState = state as DiscoverTopicDetailLoaded;
+              final allPosts = [...currentState.posts, ...posts];
+              emit(DiscoverTopicDetailLoaded(
+                topic: topic,
+                posts: allPosts,
+                hasReachedMax: posts.length < event.size,
+                currentPage: event.page,
+              ));
+            } else {
+              emit(DiscoverTopicDetailLoaded(
+                topic: topic,
+                posts: posts,
+                hasReachedMax: posts.length < event.size,
+                currentPage: event.page,
+              ));
+            }
+          },
+        );
       },
     );
   }

@@ -14,6 +14,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../blocs/post_editor_bloc.dart';
 import '../widgets/product_selector_panel.dart';
 import '../widgets/topic_selector.dart';
+import 'draft_list_page.dart';
 
 class PostEditorPage extends StatefulWidget {
   const PostEditorPage({super.key});
@@ -28,6 +29,18 @@ class _PostEditorPageState extends State<PostEditorPage> {
   final ScrollController _scrollController = ScrollController();
   final PageController _imagePageController = PageController();
   bool _isEditMode = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // 检查是否有草稿需要加载
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+      if (args != null && args['draftId'] != null) {
+        context.read<PostEditorBloc>().add(LoadDraftToEditor(args['draftId'] as String));
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -169,6 +182,12 @@ class _PostEditorPageState extends State<PostEditorPage> {
               const SnackBar(content: Text('发布成功')),
             );
           }
+          // 加载草稿后更新文本框
+          if (!state.isLoadingDraft && state.content.isNotEmpty) {
+            if (_contentController.text != state.content) {
+              _contentController.text = state.content;
+            }
+          }
         }
       },
       builder: (context, state) {
@@ -182,30 +201,34 @@ class _PostEditorPageState extends State<PostEditorPage> {
           child: Scaffold(
             appBar: _buildAppBar(),
             body: state is PostEditorLoaded
-                ? Stack(
-                    children: [
-                      _buildBody(state),
-                      if (state.selectedTag != null)
-                        ProductSelectorPanel(
-                          product: state.selectedTag!.product,
-                          onProductChanged: (product) {
-                            final updatedTag =
-                                state.selectedTag!.copyWith(product: product);
-                            context
-                                .read<PostEditorBloc>()
-                                .add(UpdateTag(updatedTag));
-                          },
-                          onClose: () {
-                            context
-                                .read<PostEditorBloc>()
-                                .add(const SelectTag(null));
-                          },
-                        ),
-                    ],
-                  )
+                ? state.isLoadingDraft
+                    ? const Center(child: CircularProgressIndicator())
+                    : Stack(
+                        children: [
+                          _buildBody(state),
+                          if (state.selectedTag != null)
+                            ProductSelectorPanel(
+                              product: state.selectedTag!.product,
+                              onProductChanged: (product) {
+                                final updatedTag =
+                                    state.selectedTag!.copyWith(product: product);
+                                context
+                                    .read<PostEditorBloc>()
+                                    .add(UpdateTag(updatedTag));
+                              },
+                              onClose: () {
+                                context
+                                    .read<PostEditorBloc>()
+                                    .add(const SelectTag(null));
+                              },
+                            ),
+                        ],
+                      )
                 : const Center(child: CircularProgressIndicator()),
             bottomNavigationBar:
-                state is PostEditorLoaded ? _buildBottomBar(state) : null,
+                state is PostEditorLoaded && !state.isLoadingDraft
+                    ? _buildBottomBar(state)
+                    : null,
           ),
         );
       },
@@ -222,6 +245,16 @@ class _PostEditorPageState extends State<PostEditorPage> {
         '发布穿搭',
       ),
       actions: [
+        IconButton(
+          icon: Icon(PhosphorIcons.fileText()),
+          tooltip: '草稿箱',
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const DraftListPage()),
+            );
+          },
+        ),
         TextButton(
           onPressed: _saveDraft,
           child: Text(

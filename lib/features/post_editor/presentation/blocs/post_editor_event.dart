@@ -70,8 +70,30 @@ class UpdateContent extends PostEditorEvent {
   List<Object?> get props => [content];
 }
 
+class UpdateTopics extends PostEditorEvent {
+  final List<String> topics;
+
+  const UpdateTopics(this.topics);
+
+  @override
+  List<Object?> get props => [topics];
+}
+
 class SaveDraft extends PostEditorEvent {}
 
 class PublishPost extends PostEditorEvent {}
 
 class ClearError extends PostEditorEvent {}
+
+/// 加载草稿到编辑器
+class LoadDraftToEditor extends PostEditorEvent {
+  final String draftId;
+
+  const LoadDraftToEditor(this.draftId);
+
+  @override
+  List<Object?> get props => [draftId];
+}
+
+/// 重置编辑器
+class ResetEditor extends PostEditorEvent {}

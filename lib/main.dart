@@ -5,6 +5,7 @@ import 'core/constants/app_constants.dart';
 import 'core/di/injection_container.dart' as di;
 import 'core/storage/hive_helper.dart';
 import 'core/storage/secure_storage_helper.dart';
+import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/logger.dart';
 import 'core/theme/theme_bloc.dart';
@@ -14,18 +15,30 @@ import 'features/feed/presentation/blocs/feed_bloc.dart';
 import 'features/feed/presentation/pages/feed_page.dart';
 import 'features/discover/presentation/blocs/discover_bloc.dart';
 import 'features/discover/presentation/pages/discover_page.dart';
+import 'features/message/domain/entities/message_entity.dart';
+import 'features/message/presentation/blocs/chat_bloc.dart';
 import 'features/message/presentation/blocs/message_bloc.dart';
+import 'features/message/presentation/blocs/message_event.dart';
+import 'features/message/presentation/blocs/message_state.dart';
 import 'features/message/presentation/blocs/websocket_bloc.dart';
+import 'features/message/presentation/pages/chat_page.dart';
 import 'features/message/presentation/pages/message_page.dart';
 import 'features/post_editor/presentation/blocs/post_editor_bloc.dart';
 import 'features/post_editor/presentation/pages/post_editor_page.dart';
 import 'features/user_profile/presentation/blocs/settings_bloc.dart';
 import 'features/user_profile/presentation/pages/my_profile_page.dart';
+import 'shared/services/notification_service.dart';
+import 'shared/widgets/app_drawer.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await HiveHelper.instance.init();
   await di.configureDependencies();
+
+  // 初始化本地通知服务
+  final notificationService = NotificationService();
+  await notificationService.initialize();
+  await notificationService.createNotificationChannel();
 
   runApp(const OOTDApp());
 }
@@ -68,6 +81,7 @@ class OOTDApp extends StatelessWidget {
             markConversationAsRead: di.getIt(),
             markNotificationAsRead: di.getIt(),
             webSocketService: di.getIt(),
+            notificationService: di.getIt(),
           ),
         ),
         BlocProvider(
@@ -118,7 +132,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
           // 断开 WebSocket 连接
           context.read<WebSocketBloc>().add(const WebSocketDisconnectRequested());
         } else if (state is AuthAuthenticated) {
-          // 登录成功，连接 WebSocket
+          // 登录成功，连接 WebSocket 并加载消息列表
           AppLogger.info('AuthAuthenticated - 准备连接 WebSocket, userId: ${state.user.id}');
           final token = await di.getIt<SecureStorageHelper>().getToken();
           AppLogger.info('从 SecureStorage 获取 token: ${token != null ? '成功 (长度: ${token.length})' : '失败 (null)'}');
@@ -131,6 +145,12 @@ class _AuthWrapperState extends State<AuthWrapper> {
                   token: token,
                 ),
               );
+              // 同时加载消息列表，确保 WebSocket 消息能被正确处理
+              AppLogger.info('登录成功，加载消息列表');
+              context.read<MessageBloc>().add(const MessageFetchConversationsRequested());
+              // 重新订阅 WebSocket 流，确保能收到消息
+              AppLogger.info('重新订阅 WebSocket 流');
+              context.read<MessageBloc>().resubscribeToWebSocket();
             }
           } else {
             AppLogger.warning('Token 为空，无法连接 WebSocket');
@@ -157,8 +177,19 @@ class _AuthWrapperState extends State<AuthWrapper> {
             // 已登录,显示主页
             return const MainScreen();
           } else {
-            // 其他状态(包括 AuthUnauthenticated),暂时显示主页,等待 listener 跳转
-            return const MainScreen();
+            // 未认证状态，显示加载页面等待 listener 跳转登录页
+            return Scaffold(
+              backgroundColor: Theme.of(context).brightness == Brightness.light
+                  ? Colors.white
+                  : Colors.black,
+              body: Center(
+                child: CircularProgressIndicator(
+                  color: Theme.of(context).brightness == Brightness.light
+                      ? Colors.black
+                      : Colors.white,
+                ),
+              ),
+            );
           }
         },
       ),
@@ -175,13 +206,26 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
+  int _unreadMessageCount = 0;
+  int _unreadNotificationCount = 0;
+  int _messageInitialTabIndex = 0; // 消息页面初始标签页（0: 私信, 1: 通知）
 
-  final List<Widget> _pages = [
+  List<Widget> get _pages => [
     const FeedPage(),
     const DiscoverPage(),
-    const MessagePage(),
+    MessagePage(
+      key: ValueKey<int>(_messageInitialTabIndex),
+      initialTabIndex: _messageInitialTabIndex,
+    ),
     MyProfilePage(authRepository: di.getIt()),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    // 初始加载时获取未读消息数
+    context.read<MessageBloc>().add(const MessageFetchConversationsRequested());
+  }
 
   Widget _buildNavItem(
     BuildContext context, {
@@ -189,6 +233,7 @@ class _MainScreenState extends State<MainScreen> {
     required IconData activeIcon,
     required String label,
     required int index,
+    int? badgeCount,
   }) {
     final isSelected = _currentIndex == index;
     final brightness = Theme.of(context).brightness;
@@ -202,6 +247,10 @@ class _MainScreenState extends State<MainScreen> {
       onTap: () {
         setState(() {
           _currentIndex = index;
+          // 如果点击消息图标，重置为私信标签
+          if (index == 2) {
+            _messageInitialTabIndex = 0;
+          }
         });
       },
       splashColor: Colors.transparent,
@@ -210,10 +259,38 @@ class _MainScreenState extends State<MainScreen> {
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            isSelected ? activeIcon : icon,
-            size: 24,
-            color: isSelected ? selectedColor : unselectedColor,
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Icon(
+                isSelected ? activeIcon : icon,
+                size: 24,
+                color: isSelected ? selectedColor : unselectedColor,
+              ),
+              // 未读消息红点
+              if (badgeCount != null && badgeCount > 0)
+                Positioned(
+                  right: -6,
+                  top: -2,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: Colors.red,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                    child: Text(
+                      badgeCount > 99 ? '99+' : badgeCount.toString(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 4),
           Text(
@@ -278,9 +355,286 @@ class _MainScreenState extends State<MainScreen> {
     );
   }
 
+  /// 显示消息气泡通知 - 极简白灰风格
+  void _showMessageBubble(
+    BuildContext context, {
+    required String name,
+    required String message,
+    String? avatar,
+    required VoidCallback onTap,
+    bool isNotification = false,
+  }) {
+    final overlay = Overlay.of(context);
+    late OverlayEntry overlayEntry;
+    final brightness = Theme.of(context).brightness;
+    final isDark = brightness == Brightness.dark;
+    
+    // 使用 AppColors 的颜色系统
+    final bgColor = isDark ? AppColors.darkBackground : AppColors.lightBackground;
+    final textColor = isDark ? AppColors.darkLabel : AppColors.lightLabel;
+    final secondaryTextColor = isDark ? AppColors.darkSecondaryLabel : AppColors.lightSecondaryLabel;
+    final separatorColor = isDark ? AppColors.darkSeparator : AppColors.lightSeparator;
+    
+    overlayEntry = OverlayEntry(
+      builder: (context) => Positioned(
+        top: MediaQuery.of(context).padding.top + 12,
+        left: 20,
+        right: 20,
+        child: Material(
+          color: Colors.transparent,
+          child: GestureDetector(
+            onTap: () {
+              overlayEntry.remove();
+              onTap();
+            },
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.0, end: 1.0),
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutCubic,
+              builder: (context, value, child) {
+                final opacity = value.clamp(0.0, 1.0);
+                return Opacity(
+                  opacity: opacity,
+                  child: Transform.translate(
+                    offset: Offset(0, (1 - value) * -20),
+                    child: child,
+                  ),
+                );
+              },
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(
+                    color: separatorColor,
+                    width: 0.5,
+                  ),
+                  // 极简风格：无阴影
+                ),
+                child: Row(
+                  children: [
+                    // 头像 - 扁平设计
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: isDark ? AppColors.grey800 : AppColors.grey200,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: avatar != null && avatar.isNotEmpty
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: Image.network(
+                                avatar,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Center(
+                                    child: Text(
+                                      name.isNotEmpty ? name[0].toUpperCase() : '?',
+                                      style: TextStyle(
+                                        color: textColor,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            )
+                          : Center(
+                              child: Text(
+                                name.isNotEmpty ? name[0].toUpperCase() : '?',
+                                style: TextStyle(
+                                  color: textColor,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                    ),
+                    const SizedBox(width: 16),
+                    // 消息内容
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            name,
+                            style: TextStyle(
+                              color: textColor,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.2,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            message,
+                            style: TextStyle(
+                              color: secondaryTextColor,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
+                              height: 1.4,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    // 箭头 - 极简线条
+                    Icon(
+                      Icons.chevron_right,
+                      color: secondaryTextColor,
+                      size: 20,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    
+    overlay.insert(overlayEntry);
+    
+    // 4秒后自动移除
+    Future.delayed(const Duration(seconds: 4), () {
+      if (overlayEntry.mounted) {
+        overlayEntry.remove();
+      }
+    });
+  }
+
+  /// 跳转到聊天页面
+  void _navigateToChatPage(BuildContext context, ConversationEntity conversation) {
+    // 标记会话为已读
+    context.read<MessageBloc>().add(
+      MessageMarkAsRead(conversationId: conversation.id),
+    );
+    
+    // 导航到聊天页面
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => BlocProvider(
+          create: (context) => ChatBloc(
+            getMessages: di.getIt(),
+            sendMessage: di.getIt(),
+            markMessagesAsRead: di.getIt(),
+            webSocketService: di.getIt(),
+          ),
+          child: ChatPage(
+            conversationId: conversation.id,
+            otherUserId: conversation.otherUserId,
+            otherUserName: conversation.otherUserName,
+            otherUserAvatar: conversation.otherUserAvatar,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return BlocListener<MessageBloc, MessageState>(
+      listener: (context, state) {
+        // 监听未读消息数变化
+        if (state is MessageConversationsLoaded) {
+          final previousCount = _unreadMessageCount;
+          final previousNotifCount = _unreadNotificationCount;
+          final newCount = state.unreadCount;
+          final newNotifCount = state.unreadNotificationCount;
+          
+          setState(() {
+            _unreadMessageCount = newCount;
+            _unreadNotificationCount = newNotifCount;
+          });
+          
+          // 如果有新消息且不在消息页面，显示气泡通知
+          // 使用更精确的判断：未读数增加且当前不在消息页面
+          if (newCount > previousCount && _currentIndex != 2 && previousCount > 0) {
+            // 查找最新的未读消息（第一个有未读消息的会话）
+            final latestUnreadConv = state.conversations.firstWhere(
+              (conv) => conv.unreadCount > 0 && conv.lastMessage != null,
+              orElse: () => state.conversations.first,
+            );
+            
+            if (latestUnreadConv.lastMessage != null) {
+              _showMessageBubble(
+                context,
+                name: latestUnreadConv.otherUserName,
+                message: latestUnreadConv.lastMessage!.content,
+                avatar: latestUnreadConv.otherUserAvatar,
+                onTap: () {
+                  // 跳转到具体对话页面
+                  _navigateToChatPage(context, latestUnreadConv);
+                },
+              );
+            }
+          }
+          
+          // 如果有新通知且不在消息页面，显示气泡通知
+          if (newNotifCount > previousNotifCount && _currentIndex != 2) {
+            final latestNotif = state.latestNotification;
+            _showMessageBubble(
+              context,
+              name: latestNotif?.title.isNotEmpty == true ? latestNotif!.title : '新通知',
+              message: latestNotif?.content.isNotEmpty == true ? latestNotif!.content : '您有新的系统通知',
+              avatar: latestNotif?.actorAvatar,
+              onTap: () {
+                // 跳转到消息页面的通知标签页
+                setState(() {
+                  _messageInitialTabIndex = 1; // 切换到通知标签
+                  _currentIndex = 2; // 跳转到消息页面
+                });
+              },
+              isNotification: true,
+            );
+          }
+        }
+        
+        // 监听未读通知数变化（当在通知标签页时）
+        if (state is MessageNotificationsLoaded) {
+          final previousCount = _unreadNotificationCount;
+          final newCount = state.unreadCount;
+          
+          setState(() {
+            _unreadNotificationCount = newCount;
+          });
+          
+          // 如果有新通知且不在消息页面，显示气泡通知
+          if (newCount > previousCount && _currentIndex != 2) {
+            // 查找最新的未读通知
+            final latestUnreadNotif = state.notifications.firstWhere(
+              (notif) => !notif.isRead,
+              orElse: () => state.notifications.first,
+            );
+            
+            _showMessageBubble(
+              context,
+              name: latestUnreadNotif.title.isNotEmpty ? latestUnreadNotif.title : '新通知',
+              message: latestUnreadNotif.content,
+              avatar: latestUnreadNotif.actorAvatar,
+              onTap: () {
+                // 跳转到消息页面并切换到通知标签
+                setState(() {
+                  _messageInitialTabIndex = 1; // 切换到通知标签
+                  _currentIndex = 2; // 跳转到消息页面
+                });
+              },
+              isNotification: true,
+            );
+          }
+        }
+      },
+      child: Scaffold(
+        drawer: const AppDrawer(),
         body: IndexedStack(
           index: _currentIndex,
           children: _pages,
@@ -346,6 +700,7 @@ class _MainScreenState extends State<MainScreen> {
                                 PhosphorIconsStyle.fill),
                             label: '消息',
                             index: 2,
+                            badgeCount: _unreadMessageCount,
                           ),
                         ),
                         Expanded(
@@ -366,6 +721,7 @@ class _MainScreenState extends State<MainScreen> {
             ),
           ),
         ),
-      );
+      ),
+    );
   }
 }

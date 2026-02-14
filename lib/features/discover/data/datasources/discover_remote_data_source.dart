@@ -116,4 +116,23 @@ class DiscoverRemoteDataSource {
 
     );
 
-  }}
+  }
+
+  /// 获取话题帖子列表
+  Future<dynamic> getTopicPosts({
+    required int topicId,
+    int page = 1,
+    int size = 20,
+    String? sortBy,
+  }) async {
+    return await _apiService.get(
+      ApiEndpoints.topicPosts(topicId),
+      queryParameters: {
+        'page': page,
+        'size': size,
+        if (sortBy != null) 'sort_by': sortBy,
+      },
+      parser: (data) => data,
+    );
+  }
+}

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../blocs/post_editor_bloc.dart';
 
 class TopicSelector extends StatefulWidget {
   const TopicSelector({super.key});
@@ -24,45 +26,52 @@ class _TopicSelectorState extends State<TopicSelector> {
     '休闲',
   ];
 
-  final List<String> _selectedTopics = [];
+  void _toggleTopic(String topic, List<String> selectedTopics) {
+    final newTopics = List<String>.from(selectedTopics);
+    if (newTopics.contains(topic)) {
+      newTopics.remove(topic);
+    } else if (newTopics.length < 5) {
+      newTopics.add(topic);
+    }
+    context.read<PostEditorBloc>().add(UpdateTopics(newTopics));
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '添加话题',
-          style: TextStyle(
-            fontSize: AppConstants.fontSizeL,
-            fontWeight: FontWeight.w600,
-            color: AppColors.labelColor(Theme.of(context).brightness),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: _availableTopics.map((topic) {
-            final isSelected = _selectedTopics.contains(topic);
-            return _buildTopicChip(topic, isSelected);
-          }).toList(),
-        ),
-      ],
+    return BlocBuilder<PostEditorBloc, PostEditorState>(
+      builder: (context, state) {
+        if (state is! PostEditorLoaded) return const SizedBox.shrink();
+        final selectedTopics = state.topics;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '添加话题',
+              style: TextStyle(
+                fontSize: AppConstants.fontSizeL,
+                fontWeight: FontWeight.w600,
+                color: AppColors.labelColor(Theme.of(context).brightness),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _availableTopics.map((topic) {
+                final isSelected = selectedTopics.contains(topic);
+                return _buildTopicChip(topic, isSelected, selectedTopics);
+              }).toList(),
+            ),
+          ],
+        );
+      },
     );
   }
 
-  Widget _buildTopicChip(String topic, bool isSelected) {
+  Widget _buildTopicChip(String topic, bool isSelected, List<String> selectedTopics) {
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          if (isSelected) {
-            _selectedTopics.remove(topic);
-          } else if (_selectedTopics.length < 5) {
-            _selectedTopics.add(topic);
-          }
-        });
-      },
+      onTap: () => _toggleTopic(topic, selectedTopics),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(

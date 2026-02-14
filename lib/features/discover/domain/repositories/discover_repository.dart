@@ -48,4 +48,12 @@ abstract class DiscoverRepository {
 
   /// 取消关注话题
   Future<Either<Failure, bool>> unfollowTopic(int topicId);
+
+  /// 获取话题帖子列表
+  Future<Either<Failure, List<PostEntity>>> getTopicPosts({
+    required int topicId,
+    int page = 1,
+    int size = 20,
+    String? sortBy,
+  });
 }

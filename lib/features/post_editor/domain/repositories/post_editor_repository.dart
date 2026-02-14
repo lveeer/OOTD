@@ -1,5 +1,6 @@
 import 'package:dartz/dartz.dart';
 import '../../../../core/errors/failures.dart';
+import '../../../../core/models/draft_models.dart';
 import '../../../../core/models/post_models.dart';
 import '../../../../shared/models/media_file.dart';
 import '../../../../shared/models/tag.dart';
@@ -23,6 +24,18 @@ abstract class PostEditorRepository {
     List<String> topics,
     String? location,
   });
+
+  /// 获取草稿列表
+  Future<Either<Failure, List<Draft>>> getDrafts({
+    int page = 1,
+    int size = 20,
+  });
+
+  /// 获取草稿详情
+  Future<Either<Failure, Draft>> getDraft(String draftId);
+
+  /// 删除草稿
+  Future<Either<Failure, void>> deleteDraft(String draftId);
 
   /// 上传图片
   Future<Either<Failure, String>> uploadImage(String filePath);

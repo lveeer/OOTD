@@ -258,14 +258,71 @@ class DiscoverRepositoryImpl implements DiscoverRepository {
     }
   }
 
+  @override
+  Future<Either<Failure, List<PostEntity>>> getTopicPosts({
+    required int topicId,
+    int page = 1,
+    int size = 20,
+    String? sortBy,
+  }) async {
+    try {
+      final data = await remoteDataSource.getTopicPosts(
+        topicId: topicId,
+        page: page,
+        size: size,
+        sortBy: sortBy,
+      );
+      List<PostEntity> posts = [];
+      if (data is Map<String, dynamic> && data.containsKey('posts')) {
+        posts = (data['posts'] as List)
+            .map((p) => _toPostEntity(p))
+            .where((p) => p.id != '0' && p.id.isNotEmpty)
+            .toList();
+      } else if (data is Map<String, dynamic> && data.containsKey('items')) {
+        posts = (data['items'] as List)
+            .map((p) => _toPostEntity(p))
+            .where((p) => p.id != '0' && p.id.isNotEmpty)
+            .toList();
+      } else if (data is Map<String, dynamic> && data.containsKey('list')) {
+        posts = (data['list'] as List)
+            .map((p) => _toPostEntity(p))
+            .where((p) => p.id != '0' && p.id.isNotEmpty)
+            .toList();
+      } else if (data is List) {
+        posts = data
+            .map((p) => _toPostEntity(p))
+            .where((p) => p.id != '0' && p.id.isNotEmpty)
+            .toList();
+      }
+      return Right(posts);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(message: e.message));
+    } catch (e) {
+      if (e is Exception && e.toString().contains('暂未实现')) {
+        return const Right([]);
+      }
+      return Left(UnknownFailure(message: e.toString()));
+    }
+  }
+
   TopicEntity _toTopicEntity(dynamic data) {
     final json = data as Map<String, dynamic>;
     return TopicEntity(
       id: (json['id'] ?? '').toString(),
       name: json['name']?.toString() ?? '',
-      postCount: (json['post_count'] as num?)?.toInt() ?? 0,
-      isHot: json['is_official'] as bool? ?? false,
+      postCount: (json['post_count'] as num?)?.toInt() ?? 
+                 (json['posts_count'] as num?)?.toInt() ?? 0,
+      isHot: json['is_hot'] as bool? ?? json['is_official'] as bool? ?? false,
       coverImage: json['cover_image']?.toString(),
+      slug: json['slug']?.toString(),
+      description: json['description']?.toString(),
+      followersCount: (json['followers_count'] as num?)?.toInt() ?? 0,
+      isOfficial: json['is_official'] as bool? ?? false,
+      status: json['status']?.toString(),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? ''),
     );
   }
 

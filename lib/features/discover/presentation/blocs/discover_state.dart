@@ -69,3 +69,63 @@ class DiscoverError extends DiscoverState {
   @override
   List<Object?> get props => [message];
 }
+
+/// 话题详情加载状态
+class DiscoverTopicDetailLoading extends DiscoverState {
+  final int topicId;
+
+  const DiscoverTopicDetailLoading({required this.topicId});
+
+  @override
+  List<Object?> get props => [topicId];
+}
+
+/// 话题详情加载成功
+class DiscoverTopicDetailLoaded extends DiscoverState {
+  final TopicEntity topic;
+  final List<PostEntity> posts;
+  final bool isLoadingMore;
+  final bool hasReachedMax;
+  final int currentPage;
+
+  const DiscoverTopicDetailLoaded({
+    required this.topic,
+    this.posts = const [],
+    this.isLoadingMore = false,
+    this.hasReachedMax = false,
+    this.currentPage = 1,
+  });
+
+  @override
+  List<Object?> get props => [topic, posts, isLoadingMore, hasReachedMax, currentPage];
+
+  DiscoverTopicDetailLoaded copyWith({
+    TopicEntity? topic,
+    List<PostEntity>? posts,
+    bool? isLoadingMore,
+    bool? hasReachedMax,
+    int? currentPage,
+  }) {
+    return DiscoverTopicDetailLoaded(
+      topic: topic ?? this.topic,
+      posts: posts ?? this.posts,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      hasReachedMax: hasReachedMax ?? this.hasReachedMax,
+      currentPage: currentPage ?? this.currentPage,
+    );
+  }
+}
+
+/// 话题详情加载失败
+class DiscoverTopicDetailError extends DiscoverState {
+  final String message;
+  final int topicId;
+
+  const DiscoverTopicDetailError({
+    required this.message,
+    required this.topicId,
+  });
+
+  @override
+  List<Object?> get props => [message, topicId];
+}

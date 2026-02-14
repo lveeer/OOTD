@@ -23,22 +23,30 @@ class MessageLoading extends MessageState {
 class MessageConversationsLoaded extends MessageState {
   final List<ConversationEntity> conversations;
   final int unreadCount;
+  final int unreadNotificationCount; // 未读通知数（用于在私信标签页也能显示通知气泡）
+  final NotificationEntity? latestNotification; // 最新通知（用于气泡显示内容）
 
   const MessageConversationsLoaded({
     required this.conversations,
     required this.unreadCount,
+    this.unreadNotificationCount = 0,
+    this.latestNotification,
   });
 
   @override
-  List<Object?> get props => [conversations, unreadCount];
+  List<Object?> get props => [conversations, unreadCount, unreadNotificationCount, latestNotification];
 
   MessageConversationsLoaded copyWith({
     List<ConversationEntity>? conversations,
     int? unreadCount,
+    int? unreadNotificationCount,
+    NotificationEntity? latestNotification,
   }) {
     return MessageConversationsLoaded(
       conversations: conversations ?? this.conversations,
       unreadCount: unreadCount ?? this.unreadCount,
+      unreadNotificationCount: unreadNotificationCount ?? this.unreadNotificationCount,
+      latestNotification: latestNotification ?? this.latestNotification,
     );
   }
 }

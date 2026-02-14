@@ -133,6 +133,8 @@ import 'package:ootd/features/post_editor/data/repositories/post_editor_reposito
     as _i140;
 import 'package:ootd/features/post_editor/domain/repositories/post_editor_repository.dart'
     as _i706;
+import 'package:ootd/features/post_editor/presentation/blocs/draft_list_bloc.dart'
+    as _i311;
 import 'package:ootd/features/post_editor/presentation/blocs/post_editor_bloc.dart'
     as _i1006;
 import 'package:ootd/features/product_detail/data/datasources/category_remote_data_source.dart'
@@ -179,6 +181,7 @@ import 'package:ootd/features/wallet/domain/usecases/get_wallet_usecase.dart'
     as _i346;
 import 'package:ootd/features/wallet/presentation/blocs/wallet_bloc.dart'
     as _i546;
+import 'package:ootd/shared/services/notification_service.dart' as _i237;
 import 'package:ootd/shared/services/upload_service.dart' as _i81;
 import 'package:ootd/shared/services/websocket_service.dart' as _i184;
 
@@ -197,6 +200,7 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.singleton<_i184.WebSocketService>(() => _i184.WebSocketService());
     gh.singleton<_i887.SecureStorageHelper>(() => _i887.SecureStorageHelper());
+    gh.singleton<_i237.NotificationService>(() => _i237.NotificationService());
     gh.factory<_i499.MessageLocalDataSource>(
         () => _i499.MessageLocalDataSourceImpl(
               webSocketService: gh<_i184.WebSocketService>(),
@@ -338,13 +342,6 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i996.FollowUser(gh<_i728.PostDetailRepository>()));
     gh.factory<_i497.CollectPost>(
         () => _i497.CollectPost(gh<_i728.PostDetailRepository>()));
-    gh.factory<_i719.MessageBloc>(() => _i719.MessageBloc(
-          getConversations: gh<_i479.GetConversations>(),
-          getNotifications: gh<_i328.GetNotifications>(),
-          markConversationAsRead: gh<_i1043.MarkConversationAsRead>(),
-          markNotificationAsRead: gh<_i1061.MarkNotificationAsRead>(),
-          webSocketService: gh<_i184.WebSocketService>(),
-        ));
     gh.factory<_i1061.FollowingListBloc>(() => _i1061.FollowingListBloc(
           getFollowing: gh<_i5.GetFollowing>(),
           getFollowers: gh<_i631.GetFollowers>(),
@@ -369,8 +366,18 @@ extension GetItInjectableX on _i174.GetIt {
           followUser: gh<_i996.FollowUser>(),
           unfollowUser: gh<_i531.UnfollowUser>(),
         ));
+    gh.factory<_i719.MessageBloc>(() => _i719.MessageBloc(
+          getConversations: gh<_i479.GetConversations>(),
+          getNotifications: gh<_i328.GetNotifications>(),
+          markConversationAsRead: gh<_i1043.MarkConversationAsRead>(),
+          markNotificationAsRead: gh<_i1061.MarkNotificationAsRead>(),
+          webSocketService: gh<_i184.WebSocketService>(),
+          notificationService: gh<_i237.NotificationService>(),
+        ));
     gh.factory<_i1006.PostEditorBloc>(
         () => _i1006.PostEditorBloc(gh<_i706.PostEditorRepository>()));
+    gh.factory<_i311.DraftListBloc>(
+        () => _i311.DraftListBloc(gh<_i706.PostEditorRepository>()));
     gh.factory<_i285.ChatBloc>(() => _i285.ChatBloc(
           getMessages: gh<_i439.GetMessages>(),
           sendMessage: gh<_i707.SendMessage>(),

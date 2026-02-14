@@ -11,7 +11,6 @@ import '../../../../shared/widgets/loading_widget.dart';
 import '../../../../shared/widgets/glass_app_bar.dart';
 import '../../../../shared/widgets/feed_tab_bar.dart';
 import '../../../discover/presentation/pages/search_page.dart';
-import '../../../message/presentation/pages/message_page.dart';
 import '../blocs/feed_bloc.dart';
 import '../widgets/post_card.dart';
 
@@ -91,15 +90,11 @@ class _FeedPageState extends State<FeedPage> {
       appBar: GlassAppBar(
         horizontalPadding: 8,
         leading: IconButton(
-          icon: Icon(PhosphorIcons.bell()),
+          icon: Icon(PhosphorIcons.list()),
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
           onPressed: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const MessagePage(initialTabIndex: 1),
-              ),
-            );
+            Scaffold.of(context).openDrawer();
           },
         ),
         titleWidget: FeedTabBar(

@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/empty_widget.dart';
 import '../../../../shared/widgets/loading_widget.dart';
+import '../../domain/entities/message_entity.dart';
 import '../blocs/message_bloc.dart';
 import '../blocs/message_event.dart';
 import '../blocs/message_state.dart';
@@ -48,6 +49,8 @@ class _MessagePageState extends State<MessagePage>
     if (widget.initialTabIndex == 0) {
       context.read<MessageBloc>().add(const MessageFetchConversationsRequested());
     } else {
+      // 如果从通知标签页进入，先触发 TabChanged 事件重置未读通知计数
+      context.read<MessageBloc>().add(const MessageTabChanged(tabIndex: 1));
       context.read<MessageBloc>().add(const MessageFetchNotificationsRequested());
     }
   }
@@ -134,7 +137,7 @@ class _MessagePageState extends State<MessagePage>
         }
       },
       builder: (context, state) {
-        if (state is MessageLoading) {
+        if (state is MessageLoading || state is MessageInitial) {
           return const LoadingWidget(message: '加载中...');
         }
 
@@ -157,22 +160,25 @@ class _MessagePageState extends State<MessagePage>
           );
         }
 
+        // 从状态中获取会话列表
+        List<ConversationEntity> conversations = [];
         if (state is MessageConversationsLoaded) {
-          final conversations = state.conversations;
+          conversations = state.conversations;
+        }
 
-          if (conversations.isEmpty) {
-            return const EmptyWidget(
-              message: '暂无私信',
-              subtitle: '快去关注更多达人吧',
-            );
-          }
+        if (conversations.isEmpty) {
+          return const EmptyWidget(
+            message: '暂无私信',
+            subtitle: '快去关注更多达人吧',
+          );
+        }
 
-          return SmartRefresher(
-            controller: _refreshController,
-            onRefresh: _onRefresh,
-            enablePullUp: false,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+        return SmartRefresher(
+          controller: _refreshController,
+          onRefresh: _onRefresh,
+          enablePullUp: false,
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(vertical: 8),
               itemCount: conversations.length,
               separatorBuilder: (context, index) => Divider(
                 height: 1,
@@ -212,9 +218,6 @@ class _MessagePageState extends State<MessagePage>
               },
             ),
           );
-        }
-
-        return const SizedBox.shrink();
       },
     );
   }
@@ -229,7 +232,7 @@ class _MessagePageState extends State<MessagePage>
         }
       },
       builder: (context, state) {
-        if (state is MessageLoading) {
+        if (state is MessageLoading || state is MessageInitial) {
           return const LoadingWidget(message: '加载中...');
         }
 
@@ -252,23 +255,26 @@ class _MessagePageState extends State<MessagePage>
           );
         }
 
+        // 从状态中获取通知列表
+        List<NotificationEntity> notifications = [];
         if (state is MessageNotificationsLoaded) {
-          final notifications = state.notifications;
+          notifications = state.notifications;
+        }
 
-          if (notifications.isEmpty) {
-            return const EmptyWidget(
-              message: '暂无通知',
-              subtitle: '有新消息时会在这里显示',
-            );
-          }
+        if (notifications.isEmpty) {
+          return const EmptyWidget(
+            message: '暂无通知',
+            subtitle: '有新消息时会在这里显示',
+          );
+        }
 
-          return SmartRefresher(
-            controller: _refreshController,
-            onRefresh: _onRefresh,
-            enablePullUp: false,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: notifications.length,
+        return SmartRefresher(
+          controller: _refreshController,
+          onRefresh: _onRefresh,
+          enablePullUp: false,
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            itemCount: notifications.length,
               separatorBuilder: (context, index) => Divider(
                 height: 1,
                 indent: 76,
@@ -289,9 +295,6 @@ class _MessagePageState extends State<MessagePage>
               },
             ),
           );
-        }
-
-        return const SizedBox.shrink();
       },
     );
   }
